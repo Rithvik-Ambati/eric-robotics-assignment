@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Datasets and training runs stay outside version control
+data/
+runs/
+outputs/
+*.cache
+
+# Weights: only the small deployable models under weights/ are tracked
+*.pt
+*.onnx
+*.torchscript
+!weights/**

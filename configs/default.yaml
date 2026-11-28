@@ -1,0 +1,33 @@
+# Runtime configuration shared by the CLI tools and the dashboard.
+
+classes: [cone, barrier, stop_sign]
+
+detector:
+  weights: weights/navdet_yolo26n.pt
+  imgsz: 640
+  conf: 0.30
+
+camera:
+  # Used when no calibration is supplied. Pass real intrinsics for real accuracy.
+  hfov_deg: 70.0        # horizontal field of view
+  height_m: 1.40        # camera height above the ground
+  pitch_deg: 0.0        # positive = camera tilted down
+
+distance:
+  # 1-sigma uncertainties that drive the cue weighting
+  pitch_sigma_deg: 0.8          # horizon uncertainty (suspension, slope, mounting)
+  height_sigma_m: 0.08          # camera height uncertainty
+  box_edge_sigma_frac: 0.04     # box edge noise as a fraction of box height
+  box_edge_sigma_min_px: 1.5
+  disagreement_chi2: 4.0        # cues further apart than this are flagged
+  # Gaussian multiplier for a 90 % interval. scripts/eval_distance_nuscenes.py
+  # replaces it with a split-conformal value stored in results/calibration.json.
+  interval_scale: 1.645
+  calibration_file: results/calibration.json
+
+  # Physical priors per class: mean and 1-sigma height in metres.
+  # ground_contact: whether the bottom of the box touches the road.
+  priors:
+    cone:      {height_m: 0.75, height_sigma_m: 0.20, ground_contact: true}
+    barrier:   {height_m: 1.00, height_sigma_m: 0.25, ground_contact: true}
+    stop_sign: {height_m: 0.75, height_sigma_m: 0.08, ground_contact: false}

@@ -1,0 +1,30 @@
+# Python 3.12 recommended.
+# CPU only:   pip install -r requirements.txt
+# NVIDIA GPU: install the CUDA build of PyTorch FIRST, then this file, e.g.
+#   pip install torch==2.7.1 torchvision==0.22.1 --index-url https://download.pytorch.org/whl/cu118
+torch>=2.5
+torchvision>=0.20
+ultralytics>=8.4.0
+numpy>=1.26
+opencv-python>=4.10
+pillow>=10
+pyyaml>=6
+tqdm>=4.66
+requests>=2.32
+remotezip>=0.12
+
+# Edge export and benchmarking
+onnx>=1.17
+onnxslim>=0.1.50
+onnxruntime>=1.20
+openvino>=2025.0
+nncf>=2.15
+
+# Dashboard
+fastapi>=0.115
+uvicorn>=0.30
+python-multipart>=0.0.9
+
+# Tests
+pytest>=8
+httpx>=0.27
