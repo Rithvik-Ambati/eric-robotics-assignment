@@ -55,7 +55,28 @@ python -m pytest -q
 
 `--pitch -4.5` is the calibrated horizon of the ROADWork samples.
 
-## The dashboard
+## Hands-on demo
+
+A second dashboard lets you drive the system yourself: **the "Hands-on demo"
+button in the dashboard, or <http://127.0.0.1:8000/demo/>.**
+
+* Use a sample, your own image or video, or a live camera.
+* See each object labelled with its distance, a top-down map and a **STOP / SLOW /
+  CLEAR** decision for the robot's path.
+* Change the camera, the path width and the stop distance, and watch the result
+  update.
+
+The model runs inside the browser, so your files stay on your device. The page is
+made of static files and can also be hosted with GitHub Pages (repository
+*Settings → Pages → Deploy from a branch → `main`, `/ (root)`*). It downloads
+ONNX Runtime Web from the jsDelivr network, so it needs an internet connection.
+
+On the test laptop the model took about 0.1–0.25 s per frame with WebGPU and
+0.3–0.4 s with WebAssembly on the CPU, slower than the native formats below. On
+the nine samples it found the same 36 objects as the Python pipeline, with
+distances within 2.8 %. The live camera mode has not been tested.
+
+## The analysis dashboard
 
 | Tab | What an evaluator can do |
 |---|---|
@@ -79,6 +100,7 @@ python -m pytest -q
 | Quantization, pruning, lightweight model | `scripts/export.py`, `scripts/prune.py`, `scripts/benchmark.py` |
 | FPS on CPU and GPU | `results/benchmarks.json`, dashboard |
 | Before and after comparison | [Results](#before-and-after-optimisation), Compare models tab |
+| Try it yourself | [Hands-on demo](#hands-on-demo), `demo/` |
 | Extra: epipolar geometry | [`docs/epipolar.md`](docs/epipolar.md), `navdet/geometry/stereo.py` |
 | Extra: bird's-eye view | `navdet/bev.py` |
 | Extra: optical flow tracking | `navdet/tracking.py` |
@@ -262,6 +284,7 @@ python scripts/eval_distance_nuscenes.py --nuscenes path/to/v1.0-mini.tgz
 navdet/        library: detector, geometry, fusion, annotation, BEV, tracking
 scripts/       data, training, evaluation, export, benchmarks, demo
 dashboard/     FastAPI server and web interface
+demo/          hands-on demo that runs the model in the browser
 configs/       runtime settings and size priors
 weights/       deployable models
 results/       measured metrics (JSON/CSV) shown by the dashboard

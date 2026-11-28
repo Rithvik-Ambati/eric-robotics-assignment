@@ -33,8 +33,10 @@ separately.
 
 ## 3. Detector
 
-YOLO26 nano, transfer-learned from COCO weights. It is small, has an NMS-free
-head (less post-processing to run on a CPU) and exports to ONNX and OpenVINO.
+YOLO26 nano, transfer-learned from COCO weights. It is small and exports to ONNX
+and OpenVINO. The architecture also carries an NMS-free head, but the library
+version used here runs the head with non-maximum suppression by default. All
+exports and measurements in this repository use that default.
 
 ## 4. Distance
 
@@ -80,3 +82,18 @@ Two INT8 recipes are compared for ONNX Runtime: quantizing every operator, and
 quantizing convolutions only so that box decoding stays in floating point. The
 first fails because pixel coordinates and class scores share the output tensor,
 and a single 8-bit scale rounds the scores to zero.
+
+## 7. In-browser demo
+
+[`demo/`](../demo/) runs the FP32 ONNX model with ONNX Runtime Web, so it can be
+served as static files and an evaluator's images never leave their device. Its
+post-processing and distance geometry are written again in JavaScript
+(`demo/core.js`). Two things keep the copies together: `tests/test_demo.py`
+compares both distance implementations on random boxes and cameras, and
+`demo/config.json` is generated from the YAML settings, with a test that fails if
+they differ.
+
+The drive decision takes the nearest detected object whose box overlaps a strip
+as wide as the robot's path, and compares its estimated distance with the stop
+and slow thresholds. An object that is not detected cannot stop the robot, so
+this illustrates how the estimates could be used and is not a safety function.
