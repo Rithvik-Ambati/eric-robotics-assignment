@@ -2,21 +2,21 @@
   "stage": 2,
   "subsets": {
     "train": {
-      "images": 2188,
+      "images": 5343,
       "images_by_source": {
-        "roadwork": 1470,
+        "roadwork": 4621,
         "coco": 600,
-        "bdd": 118
+        "bdd": 122
       },
       "human_boxes": {
-        "barrier": 2031,
-        "cone": 5105,
+        "barrier": 6785,
+        "cone": 14765,
         "stop_sign": 693
       },
       "pseudo_boxes": {
-        "stop_sign": 34,
-        "cone": 17,
-        "barrier": 14
+        "stop_sign": 146,
+        "cone": 24,
+        "barrier": 15
       }
     },
     "val_roadwork": {
