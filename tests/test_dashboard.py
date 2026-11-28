@@ -50,6 +50,7 @@ def test_bad_requests_are_rejected():
     assert client.post("/api/detect", data={}).status_code == 400
     bad = client.post("/api/detect", files={"file": ("x.jpg", b"not an image")})
     assert bad.status_code == 400
+    assert client.post("/api/detect", files={"file": ("x.jpg", b"")}).status_code == 400
     assert client.post("/api/detect", data={"height": "-1"}).status_code == 422
     assert client.post("/api/video", files={"file": ("x.txt", b"hi")}).status_code == 400
 

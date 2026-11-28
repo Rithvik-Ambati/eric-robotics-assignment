@@ -110,7 +110,8 @@ async def read_image(file: UploadFile | None, sample: str | None) -> np.ndarray:
         data = await file.read(MAX_IMAGE_BYTES + 1)
         if len(data) > MAX_IMAGE_BYTES:
             raise HTTPException(413, "image is larger than 20 MB")
-        image = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
+        # imdecode raises on an empty buffer instead of returning None.
+        image = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR) if data else None
         if image is None:
             raise HTTPException(400, "that file is not a readable image")
         return shrink(image)
