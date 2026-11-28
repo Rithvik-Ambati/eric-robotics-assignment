@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NavDet: obstacle detection and distance</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='%23eb6834' d='M10 3h4l5 15h2v3H3v-3h2z'/></svg>">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3h4l5 15h2v3H3v-3h2z"/></svg>
+      <div>
+        <h1>NavDet</h1>
+        <p>Cones, barriers and stop signs, with distance from the robot</p>
+      </div>
+    </div>
+    <nav role="tablist" aria-label="Sections">
+      <button role="tab" data-tab="detect" aria-selected="true">Live demo</button>
+      <button role="tab" data-tab="compare">Compare models</button>
+      <button role="tab" data-tab="video">Video tracking</button>
+      <button role="tab" data-tab="edge">Edge benchmarks</button>
+      <button role="tab" data-tab="results">Accuracy &amp; distance</button>
+      <button role="tab" data-tab="method">How it works</button>
+    </nav>
+    <button id="theme" type="button" aria-label="Switch light or dark theme">Theme</button>
+  </header>
+
+  <div id="error" role="alert" hidden></div>
+
+  <main>
+    <section id="tab-detect" class="tab workspace">
+      <aside class="card controls">
+        <h2>1. Pick an image</h2>
+        <div id="samples" class="samples" aria-label="Sample images"></div>
+        <label class="drop" id="drop">
+          <input type="file" id="file" accept="image/*">
+          <span id="file-name">Upload or drop your own image</span>
+        </label>
+        <h2>2. Model</h2>
+        <select id="model" aria-label="Model variant"></select>
+        <label class="range">Confidence threshold <output id="conf-out"></output>
+          <input type="range" id="conf" min="0.05" max="0.9" step="0.05">
+        </label>
+        <h2>3. Camera</h2>
+        <label class="range">Horizontal field of view <output id="hfov-out"></output>
+          <input type="range" id="hfov" min="30" max="130" step="1">
+        </label>
+        <label class="range">Height above ground <output id="height-out"></output>
+          <input type="range" id="height" min="0.2" max="3" step="0.05">
+        </label>
+        <label class="range">Pitch, positive looks down <output id="pitch-out"></output>
+          <input type="range" id="pitch" min="-15" max="30" step="0.5">
+        </label>
+        <label class="check"><input type="checkbox" id="show-interval" checked> Show &plusmn; range</label>
+        <label class="check"><input type="checkbox" id="show-horizon" checked> Show horizon line</label>
+        <p class="hint">Distances depend on these three camera values. Use the real ones for your camera.</p>
+      </aside>
+
+      <div class="stage">
+        <div class="card viewer">
+          <canvas id="view" aria-label="Annotated image"></canvas>
+          <p id="view-empty" class="empty">Choose a sample or upload an image to begin.</p>
+          <div class="busy" id="busy" hidden>Running the model&hellip;</div>
+        </div>
+        <div id="timing" class="chips"></div>
+        <div class="card">
+          <h2>Detections</h2>
+          <div class="scroll"><table id="detections"></table></div>
+        </div>
+      </div>
+
+      <aside class="card bev">
+        <h2>Bird's-eye view</h2>
+        <canvas id="bev" width="400" height="560" aria-label="Top-down view of detected objects"></canvas>
+        <p class="hint">Ground plane warped with the camera homography. Dots mark estimated positions; arcs are 5 m apart.</p>
+      </aside>
+    </section>
+
+    <section id="tab-compare" class="tab" hidden>
+      <div class="card">
+        <h2>One image, every model variant</h2>
+        <p>Runs the image selected in the live demo through each format on this machine and shows what quantization changes: latency, detections and estimated distance.</p>
+        <button id="run-compare" type="button" class="primary">Run comparison</button>
+        <span id="compare-status" class="hint"></span>
+      </div>
+      <div id="compare-grid" class="grid"></div>
+    </section>
+
+    <section id="tab-video" class="tab" hidden>
+      <div class="card">
+        <h2>Track cones through a clip</h2>
+        <p>Optical flow carries each box to the next frame, detections are matched to tracks, and time to collision comes from how fast a box grows. Camera and model settings come from the live demo.</p>
+        <label class="drop"><input type="file" id="video-file" accept="video/*"><span id="video-name">Upload a driving or walking video (up to 200 MB)</span></label>
+        <span id="video-status" class="hint"></span>
+      </div>
+      <div class="video-layout">
+        <div class="card viewer"><img id="video-frame" alt="Annotated video stream" hidden><p id="video-empty" class="empty">The processed video appears here.</p></div>
+        <div class="card"><h2>Active tracks</h2><div class="scroll"><table id="tracks"></table></div></div>
+      </div>
+    </section>
+
+    <section id="tab-edge" class="tab" hidden>
+      <div id="edge-tiles" class="tiles"></div>
+      <div class="grid two">
+        <div class="card"><h2>Frames per second on CPU</h2><div id="fps-cpu" class="chart"></div></div>
+        <div class="card"><h2>Frames per second on GPU</h2><div id="fps-gpu" class="chart"></div></div>
+      </div>
+      <div class="card"><h2>Before and after optimisation</h2><div class="scroll"><table id="bench-table"></table></div><p id="bench-hardware" class="hint"></p></div>
+      <div class="grid two">
+        <div class="card"><h2>Input resolution: speed against accuracy</h2><div id="sweep" class="chart"></div></div>
+        <div class="card"><h2>Pruning</h2><div class="scroll"><table id="prune-table"></table></div><p class="hint">Unstructured pruning zeroes weights without shrinking tensors, so dense hardware does the same work.</p></div>
+      </div>
+    </section>
+
+    <section id="tab-results" class="tab" hidden>
+      <div class="grid two">
+        <div class="card"><h2>Detection accuracy</h2><div class="scroll"><table id="accuracy-table"></table></div><p class="hint">Cone and barrier are scored on ROADWork validation images, stop sign on COCO validation images.</p></div>
+        <div class="card"><h2>Training data</h2><div class="scroll"><table id="data-table"></table></div><p class="hint">Pseudo-labels exist only in training. Validation uses human annotation.</p></div>
+      </div>
+      <div class="card"><h2>Validation accuracy during training</h2><div id="training" class="chart"></div></div>
+      <div id="nuscenes">
+        <div class="card">
+          <h2>Distance error against 3D ground truth</h2>
+          <div class="row"><label>Boxes from <select id="nusc-setting"></select></label></div>
+          <div id="nusc-tiles" class="tiles"></div>
+          <div class="scroll"><table id="nusc-table"></table></div>
+          <p id="nusc-note" class="hint"></p>
+        </div>
+        <div class="grid two">
+          <div class="card"><h2>Median relative error by range</h2><div id="nusc-range" class="chart"></div></div>
+          <div class="card"><h2>Estimated against true distance</h2><div id="nusc-scatter" class="chart"></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Why two cues: simulated error</h2>
+        <p>Monte Carlo with camera pitch, camera height, object height and box edges perturbed. The ground cue wins up close and the size cue wins far away.</p>
+        <div class="row"><label>Object <select id="sim-class"></select></label></div>
+        <div id="sensitivity" class="chart"></div>
+      </div>
+    </section>
+
+    <section id="tab-method" class="tab" hidden>
+      <div class="grid two">
+        <article class="card">
+          <h2>Pipeline</h2>
+          <ol>
+            <li><b>Detect</b> with a YOLO26 nano model fine-tuned for three classes.</li>
+            <li><b>Ground cue</b>: the box bottom touches the road, so its pixel ray meets the ground plane.</li>
+            <li><b>Size cue</b>: known physical height divided by pixel height.</li>
+            <li><b>Fuse</b> by inverse variance and flag cues that disagree.</li>
+            <li><b>Report</b> a distance with a &plusmn; range.</li>
+          </ol>
+          <h2>Formulas</h2>
+          <pre>ground:  Z = f_y &middot; h_cam / (v_bottom &minus; v_horizon)      (level camera)
+size:    Z = f_y &middot; H_object / h_pixels
+fusion:  d = &Sigma;(d_i / &sigma;_i&sup2;) / &Sigma;(1 / &sigma;_i&sup2;)
+stereo:  Z = f &middot; B / disparity
+TTC:     1 / h_pixels falls linearly to 0 at impact</pre>
+        </article>
+        <article class="card">
+          <h2>Class priors used now</h2>
+          <div class="scroll"><table id="priors-table"></table></div>
+          <h2>Limits</h2>
+          <ul>
+            <li>The ground cue assumes a flat road. Slopes and bumps shift the horizon.</li>
+            <li>Stop signs are mounted above the ground, so only the size cue applies.</li>
+            <li>A box cut by the frame loses the cue that needed the missing edge.</li>
+            <li>An unknown field of view or camera height biases every distance.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div id="author"></div>
+  </footer>
+
+  <div id="tooltip" role="status" hidden></div>
+  <script src="/static/charts.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
