@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NavDet live: drive with the detector</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='%23eb6834' d='M10 3h4l5 15h2v3H3v-3h2z'/></svg>">
+  <link rel="stylesheet" href="../dashboard/static/styles.css">
+  <link rel="stylesheet" href="demo.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3h4l5 15h2v3H3v-3h2z"/></svg>
+      <div>
+        <h1>NavDet live</h1>
+        <p>The robot's view: detection, distance and a drive decision, in your browser</p>
+      </div>
+    </div>
+    <span id="engine" class="chip">Loading the model&hellip;</span>
+    <a id="repo" href="https://github.com/Rithvik-Ambati/eric-robotics-assignment">Code and measured results</a>
+    <button id="theme" type="button" aria-label="Switch light or dark theme">Theme</button>
+  </header>
+
+  <div id="error" role="alert" hidden></div>
+
+  <main class="workspace">
+    <aside class="card controls">
+      <h2>1. Choose what the robot sees</h2>
+      <div id="samples" class="samples" aria-label="Sample images"></div>
+      <label class="drop">
+        <input type="file" id="file" accept="image/*,video/*">
+        <span id="file-name">Upload your own image or video</span>
+      </label>
+      <div class="buttons">
+        <button id="webcam" type="button" class="primary">Start camera</button>
+        <button id="pause" type="button" hidden>Pause</button>
+      </div>
+      <p class="hint">Files and camera frames are processed on your device. Nothing is uploaded.</p>
+
+      <h2>2. Detector</h2>
+      <label class="range">Confidence threshold <output id="conf-out"></output>
+        <input type="range" id="conf" min="0.05" max="0.9" step="0.05">
+      </label>
+
+      <h2>3. Camera</h2>
+      <label class="range">Horizontal field of view <output id="hfov-out"></output>
+        <input type="range" id="hfov" min="30" max="130" step="1">
+      </label>
+      <label class="range">Height above ground <output id="height-out"></output>
+        <input type="range" id="height" min="0.2" max="3" step="0.05">
+      </label>
+      <label class="range">Pitch, positive looks down <output id="pitch-out"></output>
+        <input type="range" id="pitch" min="-15" max="30" step="0.5">
+      </label>
+      <label class="check"><input type="checkbox" id="show-interval"> Show &plusmn; range</label>
+      <label class="check"><input type="checkbox" id="show-horizon" checked> Show horizon line</label>
+
+      <h2>4. Robot</h2>
+      <label class="range">Path half-width <output id="half-out"></output>
+        <input type="range" id="half" min="0.3" max="3" step="0.1" value="1.2">
+      </label>
+      <label class="range">Stop within <output id="stop-out"></output>
+        <input type="range" id="stop" min="1" max="20" step="0.5" value="7">
+      </label>
+      <label class="range">Slow within <output id="slow-out"></output>
+        <input type="range" id="slow" min="3" max="40" step="0.5" value="18">
+      </label>
+      <label class="check"><input type="checkbox" id="cautious"> Cautious: use the near end of the &plusmn; range</label>
+    </aside>
+
+    <div class="stage">
+      <div id="advice" class="advice" data-level="idle" role="status" aria-live="polite">
+        <span class="advice-icon" aria-hidden="true"></span>
+        <div><strong id="advice-title">Waiting</strong><span id="advice-text">Choose a sample, upload a file or start the camera.</span></div>
+      </div>
+      <div class="card viewer">
+        <canvas id="view" aria-label="What the robot sees, with detections"></canvas>
+        <p id="view-empty" class="empty">The robot's view appears here.</p>
+        <video id="video" muted playsinline hidden></video>
+      </div>
+      <div id="stats" class="chips"></div>
+      <div class="card">
+        <h2>Detections</h2>
+        <div class="scroll"><table id="detections"></table></div>
+      </div>
+    </div>
+
+    <aside class="side">
+      <div class="card bev">
+        <h2>Top-down map</h2>
+        <canvas id="radar" width="400" height="520" aria-label="Top-down map of detected objects and the robot's path"></canvas>
+        <p class="hint">The shaded strip is the robot's path. Dashed lines mark the stop and slow distances.</p>
+      </div>
+      <div class="card">
+        <h2>Try this</h2>
+        <ol class="steps">
+          <li>Pick a sample and read the distances on the picture.</li>
+          <li>Move <b>Pitch</b> and watch the horizon and every distance shift. That is why calibration matters.</li>
+          <li>Widen the <b>path</b> or raise the <b>stop</b> distance and watch the decision change.</li>
+          <li>Upload a driving video, or point your camera at a cone and enter its height and field of view.</li>
+        </ol>
+        <p class="hint">Distances are geometric estimates that have not been checked against measurements, and a picture shown on a screen has no true distance. This is a demonstration, not a safety system.</p>
+      </div>
+    </aside>
+  </main>
+
+  <footer>
+    Built by Sai Rithvik Ambati &middot;
+    <a href="mailto:sai.rithvik.ambati@gmail.com">sai.rithvik.ambati@gmail.com</a> &middot;
+    <a href="tel:+918668471947">+91-8668471947</a> &middot;
+    <a href="https://github.com/Rithvik-Ambati">github.com/Rithvik-Ambati</a>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.webgpu.min.js"></script>
+  <script src="core.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

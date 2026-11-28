@@ -1,0 +1,23 @@
+/* Additions to the shared dashboard stylesheet. */
+main.workspace { grid-template-columns: 280px minmax(0, 1fr) 320px; gap: 16px; }
+.side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+.buttons button { flex: 1; }
+.steps { margin: 0; padding-left: 18px; color: var(--ink-2); }
+.steps li { margin-bottom: 6px; }
+#video { position: absolute; width: 1px; height: 1px; opacity: 0; }
+
+/* The decision is stated in words and a shape, never by colour alone. */
+.advice { display: flex; gap: 14px; align-items: center; padding: 14px 18px; border-radius: 12px; border: 2px solid var(--axis); background: var(--surface); }
+.advice strong { display: block; font-size: 24px; line-height: 1.2; letter-spacing: .02em; }
+.advice span { color: var(--ink-2); }
+.advice-icon { flex: none; width: 34px; height: 34px; background: var(--muted); border-radius: 50%; }
+.advice[data-level="clear"] { border-color: #0ca30c; }
+.advice[data-level="clear"] .advice-icon { background: #0ca30c; }
+.advice[data-level="slow"] { border-color: #fab219; }
+.advice[data-level="slow"] .advice-icon { background: #fab219; border-radius: 0; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.advice[data-level="stop"] { border-color: #d03b3b; }
+.advice[data-level="stop"] .advice-icon { background: #d03b3b; border-radius: 0; clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%); }
+
+@media (max-width: 1200px) { main.workspace { grid-template-columns: 260px minmax(0, 1fr); } .side { grid-column: 1 / -1; } }
+@media (max-width: 820px) { main.workspace { grid-template-columns: minmax(0, 1fr); } .stage { order: -1; } }

@@ -1,0 +1,40 @@
+{
+  "classes": [
+    "cone",
+    "barrier",
+    "stop_sign"
+  ],
+  "imgsz": 640,
+  "conf": 0.3,
+  "camera": {
+    "hfov_deg": 70.0,
+    "height_m": 1.4,
+    "pitch_deg": 0.0
+  },
+  "distance": {
+    "pitch_sigma_deg": 0.8,
+    "height_sigma_m": 0.08,
+    "box_edge_sigma_frac": 0.04,
+    "box_edge_sigma_min_px": 1.5,
+    "disagreement_chi2": 4.0,
+    "interval_scale": 1.645,
+    "priors": {
+      "cone": {
+        "height_m": 0.75,
+        "height_sigma_m": 0.2,
+        "ground_contact": true
+      },
+      "barrier": {
+        "height_m": 1.0,
+        "height_sigma_m": 0.25,
+        "ground_contact": true
+      },
+      "stop_sign": {
+        "height_m": 0.75,
+        "height_sigma_m": 0.08,
+        "ground_contact": false
+      }
+    }
+  },
+  "calibrated_interval": false
+}

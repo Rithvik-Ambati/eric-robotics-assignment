@@ -307,3 +307,9 @@ def home() -> FileResponse:
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 if SAMPLES.exists():
     app.mount("/samples", StaticFiles(directory=SAMPLES), name="samples")
+# The in-browser demo, served at the same relative paths it has in the
+# repository so that it also works from any static web host.
+for url, folder in (("/demo", ROOT / "demo"), ("/weights", ROOT / "weights"),
+                    ("/assets/samples", SAMPLES), ("/dashboard/static", STATIC)):
+    if folder.exists():
+        app.mount(url, StaticFiles(directory=folder, html=True), name=url.strip("/"))
