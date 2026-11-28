@@ -1,0 +1,86 @@
+[
+  {
+    "id": "roadwork_1",
+    "file": "roadwork_1.jpg",
+    "source": "roadwork",
+    "title": "roadwork sample 1",
+    "credit": "ROADWork dataset (Ghosh et al., Carnegie Mellon University), ODC-By. Original file pittsburgh_2fa09e49459e43b68e748e1a5a8c310c_000003_18270.jpg.",
+    "camera": {
+      "pitch_deg": -4.5
+    }
+  },
+  {
+    "id": "roadwork_2",
+    "file": "roadwork_2.jpg",
+    "source": "roadwork",
+    "title": "roadwork sample 2",
+    "credit": "ROADWork dataset (Ghosh et al., Carnegie Mellon University), ODC-By. Original file boston_4ac05b2379194b7a91e84368b8fd200d_000005_08220.jpg.",
+    "camera": {
+      "pitch_deg": -4.5
+    }
+  },
+  {
+    "id": "roadwork_3",
+    "file": "roadwork_3.jpg",
+    "source": "roadwork",
+    "title": "roadwork sample 3",
+    "credit": "ROADWork dataset (Ghosh et al., Carnegie Mellon University), ODC-By. Original file charlotte_9a8af55db9fe45da852b471d2efe9b66_000002_10680.jpg.",
+    "camera": {
+      "pitch_deg": -4.5
+    }
+  },
+  {
+    "id": "roadwork_4",
+    "file": "roadwork_4.jpg",
+    "source": "roadwork",
+    "title": "roadwork sample 4",
+    "credit": "ROADWork dataset (Ghosh et al., Carnegie Mellon University), ODC-By. Original file denver_d78ab8f060c34a4db2c81ba11e9223a8_000000_12720.jpg.",
+    "camera": {
+      "pitch_deg": -4.5
+    }
+  },
+  {
+    "id": "roadwork_5",
+    "file": "roadwork_5.jpg",
+    "source": "roadwork",
+    "title": "roadwork sample 5",
+    "credit": "ROADWork dataset (Ghosh et al., Carnegie Mellon University), ODC-By. Original file philadelphia_1aa9064a82b94a2cb9c97f3145eddf6c_000004_01140.jpg.",
+    "camera": {
+      "pitch_deg": -4.5
+    }
+  },
+  {
+    "id": "roadwork_6",
+    "file": "roadwork_6.jpg",
+    "source": "roadwork",
+    "title": "roadwork sample 6",
+    "credit": "ROADWork dataset (Ghosh et al., Carnegie Mellon University), ODC-By. Original file jacksonville_9403da8d296348718ea13e4afa5af876_000000_02940.jpg.",
+    "camera": {
+      "pitch_deg": -4.5
+    }
+  },
+  {
+    "id": "roadwork_7",
+    "file": "roadwork_7.jpg",
+    "source": "roadwork",
+    "title": "roadwork sample 7",
+    "credit": "ROADWork dataset (Ghosh et al., Carnegie Mellon University), ODC-By. Original file detroit_535a3e97ca514ec38d440c3aa069d6e9_000000_01350.jpg.",
+    "camera": {
+      "pitch_deg": -4.5
+    }
+  },
+  {
+    "id": "coco_1",
+    "file": "coco_1.jpg",
+    "source": "coco",
+    "title": "coco sample 1",
+    "credit": "COCO 2017 val, CC BY 2.0. Source: http://farm6.staticflickr.com/5324/9734800916_1a66b88f77_z.jpg"
+  },
+  {
+    "id": "coco_2",
+    "file": "coco_2.jpg",
+    "source": "coco",
+    "title": "coco sample 2",
+    "credit": "COCO 2017 val, CC BY 2.0. Source: http://farm6.staticflickr.com/5215/5530636215_4fd0c715ba_z.jpg"
+  }
+]
