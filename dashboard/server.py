@@ -283,7 +283,7 @@ def results() -> dict:
     """Every measured result on disk; sections without a file are omitted."""
     output: dict = {}
     for name in ("dataset_summary", "accuracy", "benchmarks", "pruning", "distance_nuscenes",
-                 "calibration", "sensitivity"):
+                 "calibration", "sensitivity", "horizon", "cue_agreement"):
         path = RESULTS / f"{name}.json"
         if path.exists():
             output[name] = json.loads(path.read_text(encoding="utf-8"))

@@ -7,6 +7,7 @@ import pytest
 
 from navdet.config import load_config
 from navdet.geometry import DistanceEstimator, PinholeCamera
+from navdet.geometry.horizon import fit_horizon_row
 
 SIZE = (1280, 720)
 
@@ -103,3 +104,18 @@ def test_bad_camera_is_rejected():
     with pytest.raises(ValueError):
         PinholeCamera.from_fov(640, 480, hfov_deg=200, height_m=1)
     assert math.isclose(camera().horizon_row, SIZE[1] / 2)
+
+
+@pytest.mark.parametrize("pitch", [-5.0, 0.0, 6.0])
+def test_horizon_is_recovered_from_similar_objects(pitch):
+    cam = camera(pitch)
+    boxes = [synthetic_box(cam, x, z, 0.75) for x, z in ((-2, 6), (1, 8), (2, 12), (-1, 18), (0, 25))]
+    row, _ = fit_horizon_row(boxes, SIZE[1])
+    # A tilted camera makes the linear model approximate, hence the tolerance.
+    assert row == pytest.approx(cam.horizon_row, abs=6)
+
+
+def test_horizon_needs_depth_variation():
+    cam = camera()
+    boxes = [synthetic_box(cam, x, 10, 0.75) for x in (-2, -1, 1, 2)]
+    assert fit_horizon_row(boxes, SIZE[1]) is None

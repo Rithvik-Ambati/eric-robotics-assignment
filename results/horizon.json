@@ -1,0 +1,12 @@
+{
+  "images_used": 279,
+  "horizon_row_fraction": {
+    "p25": 0.5508018478091672,
+    "median": 0.598882101656692,
+    "p75": 0.6529623133665063
+  },
+  "height_ratio_median": 0.5136991069935462,
+  "assumed_hfov_deg": 70.0,
+  "pitch_deg": -4.453932154583984,
+  "source": "ROADWork training labels, cones"
+}

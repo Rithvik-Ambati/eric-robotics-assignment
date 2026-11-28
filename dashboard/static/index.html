@@ -55,7 +55,7 @@
         </label>
         <label class="check"><input type="checkbox" id="show-interval" checked> Show &plusmn; range</label>
         <label class="check"><input type="checkbox" id="show-horizon" checked> Show horizon line</label>
-        <p class="hint">Distances depend on these three camera values. Use the real ones for your camera.</p>
+        <p class="hint">Distances depend on these three camera values. Use the real ones for your camera. ROADWork samples load a horizon calibrated on training images.</p>
       </aside>
 
       <div class="stage">
@@ -132,6 +132,12 @@
           <div class="card"><h2>Median relative error by range</h2><div id="nusc-range" class="chart"></div></div>
           <div class="card"><h2>Estimated against true distance</h2><div id="nusc-scatter" class="chart"></div></div>
         </div>
+      </div>
+      <div class="card" id="agreement">
+        <h2>Calibrating the horizon on real footage</h2>
+        <p id="agreement-text"></p>
+        <div class="scroll"><table id="agreement-table"></table></div>
+        <p class="hint">Agreement between the cues is a consistency check, not a measure of accuracy: both can share a bias.</p>
       </div>
       <div class="card">
         <h2>Why two cues: simulated error</h2>

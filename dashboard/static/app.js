@@ -482,6 +482,25 @@
     })), { xLabel: "True distance (m)", yLabel: "Estimated (m)", radius: 3, diagonal: true, xMax: 60, yMax: 70 });
   }
 
+  function renderAgreement() {
+    const report = state.results.cue_agreement;
+    $("agreement").hidden = !report;
+    if (!report) return;
+    const horizon = state.results.horizon;
+    $("agreement-text").textContent = horizon
+      ? `Cones in ${horizon.images_used} training images put the horizon at ${pct(horizon.horizon_row_fraction.median)} of image height, ` +
+        `not the 50% of a level camera (pitch ${horizon.pitch_deg.toFixed(1)}°). The table compares both settings on ${report.images} validation images.`
+      : "";
+    const rows = [];
+    for (const [name, setting] of Object.entries(report.settings)) {
+      for (const [label, s] of Object.entries(setting.per_class)) {
+        rows.push([name, `${setting.pitch_deg.toFixed(1)}°`, NAMES[label], String(s.objects),
+          s.median_size_over_ground.toFixed(2), pct(s.within_25pct), pct(s.flagged_disagree)]);
+      }
+    }
+    table("agreement-table", cols("Camera", "#Pitch", "Class", "#Objects", "#Median size / ground", "#Cues within 25%", "#Flagged"), rows);
+  }
+
   function renderSensitivity() {
     const sim = state.results.sensitivity;
     if (!sim) return Charts.empty($("sensitivity"), "Run scripts/distance_sensitivity.py to draw this chart.");
@@ -502,6 +521,7 @@
       renderEdge();
       renderAccuracy();
       renderNuscenes();
+      renderAgreement();
       renderSensitivity();
     } catch (error) {
       showError(error.message);
