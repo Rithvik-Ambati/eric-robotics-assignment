@@ -25,7 +25,8 @@ labels. Training on it unlabelled teaches the detector that the object is
 background. Teachers fill these gaps:
 
 1. A COCO-pretrained YOLO26s adds stop signs to ROADWork images.
-2. The first-stage model adds cones and barriers to COCO and BDD100K images.
+2. The model from the previous training round adds cones and barriers to COCO and
+   BDD100K images.
 
 Only confident, non-overlapping boxes are added, validation images are never
 touched, and `results/dataset_summary.json` records human and pseudo boxes

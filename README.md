@@ -20,11 +20,11 @@ truth.</sub>
 
 | Question | Measured answer |
 |---|---|
-| Detection accuracy | mAP50 0.622, mAP50-95 0.422 over the three classes |
-| Speed on CPU (i5-9300H) | 18.8 FPS in PyTorch, **32.0 FPS** with OpenVINO INT8 |
-| Speed on GPU (GTX 1650) | 61.8 FPS |
-| Cost of that INT8 speed-up | mAP50 0.622 → 0.619, file 5.4 MB → 3.3 MB |
-| Weakest point | barriers: only about one in three is found |
+| Detection accuracy | mAP50 0.649, mAP50-95 0.435 over the three classes |
+| Speed on CPU (i5-9300H) | 20.1 FPS in PyTorch, **32.8 FPS** with OpenVINO INT8 |
+| Speed on GPU (GTX 1650) | 63.0 FPS |
+| Cost of that INT8 speed-up | mAP50 0.649 → 0.645, file 5.4 MB → 3.3 MB |
+| Weakest point | barriers: only about two in five are found |
 | Distance accuracy | **not validated** against ground truth; see [Distance](#distance) |
 
 ## Quick start
@@ -73,8 +73,9 @@ ONNX Runtime Web from the jsDelivr network, so it needs an internet connection.
 
 On the test laptop the model took about 0.1–0.25 s per frame with WebGPU and
 0.3–0.4 s with WebAssembly on the CPU, slower than the native formats below. On
-the nine samples it found the same 36 objects as the Python pipeline, with
-distances within 2.8 %. The live camera mode has not been tested.
+the nine samples it found all 37 objects that the Python pipeline reports, with
+distances within 0.2 m, and one additional low-confidence cone. The live camera
+mode has not been tested.
 
 ## The analysis dashboard
 
@@ -93,7 +94,7 @@ distances within 2.8 %. The live camera mode has not been tested.
 |---|---|
 | Detect cones, barriers, stop signs | `scripts/train.py`, `weights/navdet_yolo26n.pt` |
 | BDD100K and other datasets | `scripts/download_data.py`, `scripts/build_dataset.py` |
-| Transfer learning | COCO-pretrained YOLO26n fine-tuned in two stages |
+| Transfer learning | COCO-pretrained YOLO26n fine-tuned in three rounds |
 | Clean, modular code | `navdet/` library, thin `scripts/` and `dashboard/` |
 | Distance from geometry | `navdet/geometry/` |
 | `Cone, 1.5m` annotations | `navdet/annotate.py` |
@@ -131,20 +132,21 @@ sliders.
 
 ## Results
 
-Measured on 2026-11-28 on an Intel i5-9300H laptop with an NVIDIA GTX 1650
-(Windows 11). The raw numbers are in [`results/`](results/).
+Measured on 28 and 29 November 2026 on an Intel i5-9300H laptop with an NVIDIA
+GTX 1650 (Windows 11). The raw numbers are in [`results/`](results/).
 
 ### Training data
 
 | Split | Images | Cone boxes | Barrier boxes | Stop sign boxes |
 |---|---:|---:|---:|---:|
-| train (human labels) | 2188 | 5105 | 2031 | 693 |
-| train (pseudo-labels added) | | 17 | 14 | 34 |
+| train (human labels) | 5343 | 14765 | 6785 | 693 |
+| train (pseudo-labels added) | | 24 | 15 | 146 |
 | validation, ROADWork | 367 | 1172 | 486 | |
 | validation, COCO | 69 | | | 75 |
 
-The training images are 1470 from ROADWork, 600 from COCO and 118 from BDD100K.
-Training ran for 22 epochs (stage 1) and 15 more (stage 2) at batch size 8.
+The training images are 4621 from ROADWork, 600 from COCO and 122 from BDD100K.
+Training ran in three rounds at batch size 8: 22 epochs (stage 1) and 15 more
+(stage 2) with 1470 ROADWork images, then 20 more (stage 3) with all 4621.
 
 ### Detection accuracy (640 px)
 
@@ -152,22 +154,33 @@ Each class is scored on the dataset that labels it.
 
 | Class | Validated on | Precision | Recall | AP50 | AP50-95 |
 |---|---|---:|---:|---:|---:|
-| Cone | ROADWork | 0.708 | 0.609 | 0.633 | 0.347 |
-| Barrier | ROADWork | 0.613 | 0.337 | 0.387 | 0.204 |
-| Stop sign | COCO | 0.867 | 0.785 | 0.846 | 0.714 |
-| **Mean** | | **0.729** | **0.577** | **0.622** | **0.422** |
+| Cone | ROADWork | 0.765 | 0.614 | 0.667 | 0.370 |
+| Barrier | ROADWork | 0.671 | 0.410 | 0.444 | 0.235 |
+| Stop sign | COCO | 0.878 | 0.769 | 0.836 | 0.699 |
+| **Mean** | | **0.771** | **0.597** | **0.649** | **0.435** |
+
+**What the larger training set changed.** Same validation images before (stage 2)
+and after (stage 3):
+
+| AP50 | Cone | Barrier | Stop sign | Mean | mAP50-95 |
+|---|---:|---:|---:|---:|---:|
+| Stage 1 | 0.601 | 0.374 | 0.840 | 0.605 | 0.409 |
+| Stage 2 | 0.633 | 0.387 | 0.846 | 0.622 | 0.422 |
+| **Stage 3** | **0.667** | **0.444** | 0.836 | **0.649** | **0.435** |
+
+At the confidence the dashboard uses (0.3), barriers found rose from 147 to 180
+of 466 (false alarms 68 to 75), and cones from 661 to 673 of 1160 (false alarms
+182 to 156). Stage 3 also trained for 20 extra epochs, so the gain cannot be
+credited to the added images alone.
 
 **How independent is the validation set?** It follows ROADWork's own
-geographic split: of the training images that carry a GPS position (876 of 1470),
-none is within 150 m of a validation image. 221 of the 367 validation images
-still come from drives that also appear in training. Scored separately, they do
-no better than the other 146 (AP50 for cones 0.595 against 0.678, for barriers
-0.379 against 0.406). The best training epoch was chosen using the validation
-images, so expect somewhat lower figures on entirely new data.
-
-Stage 1 alone reached mAP50 0.605 and mAP50-95 0.409. Stage 2 also trained for
-15 extra epochs, so the gain cannot be credited to the pseudo-labels, of which
-there are few.
+geographic split: of the training images that carry a GPS position (2678 of
+4621), none is within 150 m of a validation image. 261 of the 367 validation
+images still come from drives that also appear in training. On the other 106,
+from drives used in no round of training, stage 3 still improves on stage 2:
+AP50 for cones 0.650 → 0.676, for barriers 0.346 → 0.393. Barriers score lower
+there than on the shared drives (0.465), so expect less on new roads. The best
+training epoch was also chosen using the validation images.
 
 ### Before and after optimisation
 
@@ -176,21 +189,24 @@ images.
 
 | Format | Device | Size | Mean latency | p95 | FPS | mAP50 | mAP50-95 |
 |---|---|---:|---:|---:|---:|---:|---:|
-| PyTorch FP32 | GPU | 5.4 MB | 16.2 ms | 17.6 ms | 61.8 | 0.622 | 0.422 |
-| PyTorch FP16 | GPU | 5.4 MB | 16.9 ms | 17.8 ms | 59.0 | 0.620 | 0.421 |
-| PyTorch FP32 (baseline) | CPU | 5.4 MB | 53.3 ms | 61.3 ms | 18.8 | 0.622 | 0.422 |
-| ONNX Runtime FP32 | CPU | 9.8 MB | 53.0 ms | 55.3 ms | 18.9 | 0.622 | 0.422 |
-| ONNX Runtime INT8, all operators | CPU | 3.1 MB | 41.7 ms | 52.2 ms | 24.0 | **0.000** | **0.000** |
-| ONNX Runtime INT8, convolutions only | CPU | 3.0 MB | 67.7 ms | 72.1 ms | 14.8 | 0.605 | 0.400 |
-| OpenVINO FP32 | CPU | 10.0 MB | 45.1 ms | 48.9 ms | 22.2 | 0.622 | 0.422 |
-| **OpenVINO INT8** | CPU | 3.3 MB | 31.2 ms | 34.0 ms | **32.0** | 0.619 | 0.417 |
+| PyTorch FP32 | GPU | 5.4 MB | 15.9 ms | 16.5 ms | 63.0 | 0.649 | 0.435 |
+| PyTorch FP16 | GPU | 5.4 MB | 17.0 ms | 20.1 ms | 58.9 | 0.651 | 0.434 |
+| PyTorch FP32 (baseline) | CPU | 5.4 MB | 49.8 ms | 56.9 ms | 20.1 | 0.649 | 0.435 |
+| ONNX Runtime FP32 | CPU | 9.8 MB | 46.5 ms | 49.7 ms | 21.5 | 0.649 | 0.435 |
+| ONNX Runtime INT8, all operators | CPU | 3.1 MB | 36.3 ms | 40.4 ms | 27.5 | **0.000** | **0.000** |
+| ONNX Runtime INT8, convolutions only | CPU | 3.0 MB | 58.8 ms | 64.2 ms | 17.0 | 0.641 | 0.415 |
+| OpenVINO FP32 | CPU | 10.0 MB | 43.0 ms | 45.8 ms | 23.2 | 0.649 | 0.435 |
+| **OpenVINO INT8** | CPU | 3.3 MB | 30.5 ms | 32.9 ms | **32.8** | 0.645 | 0.430 |
 
-* **Use OpenVINO INT8 on this CPU:** 1.70 times the baseline frame rate for 0.3
+Frame rates vary by several percent between runs on this laptop, more for some
+formats.
+
+* **Use OpenVINO INT8 on this CPU:** 1.63 times the baseline frame rate for 0.4
   points of mAP50.
 * **Quantising every operator destroys the model.** The output tensor holds box
   coordinates in pixels (up to several hundred) next to class scores between 0
   and 1. With one 8-bit scale for both, the scores round to zero: on a sample
-  image the highest class score is 0.79 in FP32 and 0.00 after this recipe.
+  image the highest class score is 0.76 in FP32 and 0.00 after this recipe.
 * **Quantising convolutions only keeps most of the accuracy but runs slower**
   than FP32 here. This CPU has no VNNI instructions for fast INT8 arithmetic.
 * **FP16 brought no speed-up on the GTX 1650.**
@@ -199,19 +215,19 @@ Input resolution trades accuracy for CPU speed (PyTorch FP32):
 
 | Input | CPU FPS | GPU FPS | mAP50 | mAP50-95 |
 |---:|---:|---:|---:|---:|
-| 640 | 18.8 | 61.8 | 0.622 | 0.422 |
-| 512 | 27.4 | 62.2 | 0.558 | 0.378 |
-| 416 | 30.4 | 64.3 | 0.489 | 0.336 |
-| 320 | 38.8 | 64.9 | 0.417 | 0.287 |
+| 640 | 20.1 | 63.0 | 0.649 | 0.435 |
+| 512 | 27.9 | 60.5 | 0.588 | 0.390 |
+| 416 | 30.4 | 63.1 | 0.544 | 0.359 |
+| 320 | 39.4 | 63.1 | 0.444 | 0.308 |
 
 Unstructured L1 pruning without retraining, GPU:
 
 | Weights zeroed | mAP50 | mAP50-95 | FPS |
 |---:|---:|---:|---:|
-| 0 % | 0.622 | 0.422 | 61.0 |
-| 20 % | 0.618 | 0.411 | 61.5 |
-| 40 % | 0.580 | 0.371 | 60.5 |
-| 60 % | 0.430 | 0.254 | 63.2 |
+| 0 % | 0.649 | 0.435 | 61.1 |
+| 20 % | 0.644 | 0.428 | 59.0 |
+| 40 % | 0.589 | 0.377 | 63.3 |
+| 60 % | 0.331 | 0.175 | 64.2 |
 
 Zeroed weights leave every tensor the same shape, so pruning of this kind costs
 accuracy without a meaningful gain in speed.
@@ -237,14 +253,15 @@ These figures follow from the assumed noise levels; they are not field accuracy.
 **2. Horizon calibration on real footage.** With the default level camera, the two
 cues disagreed badly on ROADWork. Cones in 279 training images place the horizon
 at 59.9 % of the image height, which corresponds to a pitch of −4.5° under the
-assumed 70° field of view. Effect on 367 validation images:
+assumed 70° field of view. (The 861 qualifying images of the larger training set
+give 59.6 % and −4.3°.) Effect on 367 validation images:
 
 | Class | Pitch | Median size / ground ratio | Cues within 25 % | Flagged as disagreeing |
 |---|---:|---:|---:|---:|
-| Cone | 0° | 1.80 | 10.3 % | 20.8 % |
-| Cone | −4.5° | 0.88 | 50.3 % | 1.4 % |
-| Barrier | 0° | 1.44 | 32.5 % | 16.5 % |
-| Barrier | −4.5° | 0.72 | 40.7 % | 11.1 % |
+| Cone | 0° | 1.82 | 10.5 % | 20.9 % |
+| Cone | −4.5° | 0.88 | 50.2 % | 1.2 % |
+| Barrier | 0° | 1.40 | 32.5 % | 16.9 % |
+| Barrier | −4.5° | 0.70 | 38.5 % | 10.0 % |
 
 A ratio of 1 means the cues agree. Cones improve a lot; barriers still disagree,
 which suggests that one height prior does not suit the many barrier shapes.
@@ -252,9 +269,9 @@ Agreement is a consistency check, not accuracy.
 
 ## Limitations
 
-* Barrier recall is low (0.337).
+* Barrier recall is low (0.410).
 * BDD100K plays a small part. Its detection labels have no cone or barrier class,
-  so only 118 frames labelled by the models themselves are used, and no accuracy
+  so only 122 frames labelled by the models themselves are used, and no accuracy
   figure is measured on it.
 * Other red signs, such as "Do Not Enter", and the blank backs of signs can be
   reported as stop signs.
@@ -277,12 +294,15 @@ python scripts/build_dataset.py --data data --stage 1
 python scripts/train.py --data data/yolo/navdet.yaml --name stage1 --epochs 22 --batch 8
 python scripts/build_dataset.py --data data --stage 2 --student runs/stage1/weights/best.pt
 python scripts/train.py --data data/yolo/navdet.yaml --model runs/stage1/weights/best.pt --name stage2 --epochs 15 --batch 8 --export-to weights/navdet_yolo26n.pt
+python scripts/fit_horizon.py --data data                        # before adding images
+python scripts/download_data.py --out data --sources roadwork --roadwork-train 6000
+python scripts/build_dataset.py --data data --stage 2 --student weights/navdet_yolo26n.pt
+python scripts/train.py --data data/yolo/navdet.yaml --model weights/navdet_yolo26n.pt --name stage3 --epochs 20 --batch 8 --export-to weights/navdet_yolo26n.pt
 python scripts/export.py --data data/yolo
 python scripts/evaluate.py --weights weights/navdet_yolo26n.pt --data data/yolo
 python scripts/benchmark.py --data data/yolo
 python scripts/prune.py --data data/yolo
 python scripts/distance_sensitivity.py
-python scripts/fit_horizon.py --data data
 python scripts/cue_agreement.py --images data/yolo/images/val_roadwork
 python scripts/make_samples.py --data data
 ```
