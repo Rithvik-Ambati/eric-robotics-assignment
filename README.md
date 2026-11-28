@@ -157,6 +157,14 @@ Each class is scored on the dataset that labels it.
 | Stop sign | COCO | 0.867 | 0.785 | 0.846 | 0.714 |
 | **Mean** | | **0.729** | **0.577** | **0.622** | **0.422** |
 
+**How independent is the validation set?** It follows ROADWork's own
+geographic split: of the training images that carry a GPS position (876 of 1470),
+none is within 150 m of a validation image. 221 of the 367 validation images
+still come from drives that also appear in training. Scored separately, they do
+no better than the other 146 (AP50 for cones 0.595 against 0.678, for barriers
+0.379 against 0.406). The best training epoch was chosen using the validation
+images, so expect somewhat lower figures on entirely new data.
+
 Stage 1 alone reached mAP50 0.605 and mAP50-95 0.409. Stage 2 also trained for
 15 extra epochs, so the gain cannot be credited to the pseudo-labels, of which
 there are few.
@@ -220,9 +228,9 @@ object height and box edges. Median relative error for a cone:
 
 | True distance | Ground contact only | Known size only | Fused |
 |---:|---:|---:|---:|
-| 4 m | 4.8 % | 17.4 % | 4.6 % |
-| 26 m | 17.9 % | 17.9 % | 13.8 % |
-| 40 m | 25.6 % | 19.6 % | 17.3 % |
+| 4 m | 4.6 % | 18.2 % | 4.5 % |
+| 26 m | 17.4 % | 18.7 % | 13.8 % |
+| 40 m | 26.1 % | 19.6 % | 18.1 % |
 
 These figures follow from the assumed noise levels; they are not field accuracy.
 
@@ -245,6 +253,9 @@ Agreement is a consistency check, not accuracy.
 ## Limitations
 
 * Barrier recall is low (0.337).
+* BDD100K plays a small part. Its detection labels have no cone or barrier class,
+  so only 118 frames labelled by the models themselves are used, and no accuracy
+  figure is measured on it.
 * Other red signs, such as "Do Not Enter", can be reported as stop signs.
 * Drums, tubular markers and vertical panels are deliberately not treated as
   cones, so tall narrow channelising posts that look like cones are often not
@@ -253,6 +264,9 @@ Agreement is a consistency check, not accuracy.
   bumps move the horizon.
 * The stereo module is derived and unit-tested only; no stereo imagery was used.
 * Video tracking was exercised on a synthetic zoom clip, not on recorded driving.
+* Time to collision is noisy at range. In a simulation of a 20 m approach with 3 %
+  box-height noise and a true value of 9.5 s, the middle 80 % of estimates spanned
+  5.5 s to 16.9 s.
 
 ## Reproduce from scratch
 
