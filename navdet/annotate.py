@@ -25,6 +25,17 @@ def caption(item: dict, show_interval: bool = False) -> str:
     return text
 
 
+def _free_row(placed, left: int, top: int, width: int, height: int, tries: int = 8) -> int:
+    """Move a caption upwards until it no longer covers an earlier one."""
+    for _ in range(tries):
+        clash = any(left < x + w and left + width > x and top < y + h and top + height > y
+                    for x, y, w, h in placed)
+        if not clash or top - height - 1 < 0:
+            break
+        top -= height + 1
+    return top
+
+
 def draw(image: np.ndarray, items: list[dict], show_interval: bool = False) -> np.ndarray:
     """Return a copy of ``image`` with boxes and captions drawn."""
     canvas = image.copy()
@@ -32,6 +43,7 @@ def draw(image: np.ndarray, items: list[dict], show_interval: bool = False) -> n
     thickness = max(1, round(scale * 2.2))
     # Far objects first so that near captions stay on top.
     order = sorted(items, key=lambda i: -(i["distance"]["distance_m"] or 0))
+    placed: list[tuple[int, int, int, int]] = []  # caption rectangles already used
     for item in order:
         x1, y1, x2, y2 = (int(round(v)) for v in item["box"])
         colour = COLOURS.get(item["label"], (0, 255, 0))
@@ -41,8 +53,12 @@ def draw(image: np.ndarray, items: list[dict], show_interval: bool = False) -> n
             text = f"#{item['track_id']} {text}"
         (tw, th), base = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, scale, thickness)
         left = max(0, min(x1, canvas.shape[1] - tw - 6))
-        top = y1 - th - base - 4 if y1 - th - base - 4 >= 0 else y1
-        cv2.rectangle(canvas, (left, top), (left + tw + 6, top + th + base + 4), colour, -1)
+        w, h = tw + 6, th + base + 4
+        top = _free_row(placed, left, y1 - h if y1 >= h else y1, w, h)
+        placed.append((left, top, w, h))
+        if top + h < y1 - 1:  # leader line back to a caption that was moved up
+            cv2.line(canvas, (x1, y1), (left + 2, top + h), colour, 1, cv2.LINE_AA)
+        cv2.rectangle(canvas, (left, top), (left + w, top + h), colour, -1)
         cv2.putText(canvas, text, (left + 3, top + th + 2), cv2.FONT_HERSHEY_SIMPLEX, scale,
                     (0, 0, 0), thickness, cv2.LINE_AA)
     return canvas
