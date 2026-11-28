@@ -256,7 +256,8 @@ Agreement is a consistency check, not accuracy.
 * BDD100K plays a small part. Its detection labels have no cone or barrier class,
   so only 118 frames labelled by the models themselves are used, and no accuracy
   figure is measured on it.
-* Other red signs, such as "Do Not Enter", can be reported as stop signs.
+* Other red signs, such as "Do Not Enter", and the blank backs of signs can be
+  reported as stop signs.
 * Drums, tubular markers and vertical panels are deliberately not treated as
   cones, so tall narrow channelising posts that look like cones are often not
   reported.
