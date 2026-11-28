@@ -1,0 +1,44 @@
+{
+  "stage": 2,
+  "subsets": {
+    "train": {
+      "images": 2188,
+      "images_by_source": {
+        "roadwork": 1470,
+        "coco": 600,
+        "bdd": 118
+      },
+      "human_boxes": {
+        "barrier": 2031,
+        "cone": 5105,
+        "stop_sign": 693
+      },
+      "pseudo_boxes": {
+        "stop_sign": 34,
+        "cone": 17,
+        "barrier": 14
+      }
+    },
+    "val_roadwork": {
+      "images": 367,
+      "images_by_source": {
+        "roadwork": 367
+      },
+      "human_boxes": {
+        "cone": 1172,
+        "barrier": 486
+      },
+      "pseudo_boxes": {}
+    },
+    "val_coco": {
+      "images": 69,
+      "images_by_source": {
+        "coco": 69
+      },
+      "human_boxes": {
+        "stop_sign": 75
+      },
+      "pseudo_boxes": {}
+    }
+  }
+}
