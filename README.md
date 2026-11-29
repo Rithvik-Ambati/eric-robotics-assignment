@@ -4,6 +4,11 @@ Detects **cones, barriers and stop signs**, estimates how far each one is from
 the camera using geometry, labels them like `Cone, 6.2m`, and compares edge
 optimisations on CPU and GPU. A local web dashboard shows all of it.
 
+### ▶ [Try the live demo](https://rithvik-ambati.github.io/eric-robotics-assignment/)
+
+It runs in your browser with nothing to install. Pick a sample or upload your own
+image or video; the first visit takes a little while to load the model.
+
 **Author:** Sai Rithvik Ambati ·
 [sai.rithvik.ambati@gmail.com](mailto:sai.rithvik.ambati@gmail.com) ·
 [+91-8668471947](tel:+918668471947) ·
@@ -59,8 +64,10 @@ python -m pytest -q
 
 ## Hands-on demo
 
-A second dashboard lets you drive the system yourself: **the "Hands-on demo"
-button in the dashboard, or <http://127.0.0.1:8000/demo/>.**
+A second dashboard lets you drive the system yourself. Open it online at
+**<https://rithvik-ambati.github.io/eric-robotics-assignment/>**, or locally
+through the "Hands-on demo" button in the dashboard
+(<http://127.0.0.1:8000/demo/>).
 
 * Use a sample, your own image or video, or a live camera.
 * See each object labelled with its distance, a top-down map and a **STOP / SLOW /
@@ -69,9 +76,9 @@ button in the dashboard, or <http://127.0.0.1:8000/demo/>.**
   update.
 
 The model runs inside the browser, so your files stay on your device. The page is
-made of static files and can also be hosted with GitHub Pages (repository
-*Settings → Pages → Deploy from a branch → `main`, `/ (root)`*). It downloads
-ONNX Runtime Web from the jsDelivr network, so it needs an internet connection.
+made of static files, published with GitHub Pages from the `main` branch. It
+downloads ONNX Runtime Web from the jsDelivr network, so it needs an internet
+connection.
 
 On the test laptop the model took about 0.1–0.25 s per frame with WebGPU and
 0.3–0.4 s with WebAssembly on the CPU, slower than the native formats below. On
@@ -103,7 +110,7 @@ that differed by 0.6 m. The live camera mode has not been tested.
 | Quantization, pruning, lightweight model | `scripts/export.py`, `scripts/prune.py`, `scripts/benchmark.py` |
 | FPS on CPU and GPU | `results/benchmarks.json`, dashboard |
 | Before and after comparison | [Results](#before-and-after-optimisation), Compare models tab |
-| Try it yourself | [Hands-on demo](#hands-on-demo), `demo/` |
+| Try it yourself | [Live demo](https://rithvik-ambati.github.io/eric-robotics-assignment/), [details](#hands-on-demo), `demo/` |
 | Extra: epipolar geometry | [`docs/epipolar.md`](docs/epipolar.md), `navdet/geometry/stereo.py` |
 | Extra: bird's-eye view | `navdet/bev.py` |
 | Extra: optical flow tracking | `navdet/tracking.py`, measured on driving video in [Tracking](#tracking) |
