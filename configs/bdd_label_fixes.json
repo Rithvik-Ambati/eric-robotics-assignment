@@ -1,0 +1,20 @@
+{
+  "note": "Wrong stop sign pseudo-labels found by inspecting every one of them. not_a_stop_sign: sign backs and Do Not Enter signs; their stop labels are removed. drop: frames whose sign could not be judged.",
+  "not_a_stop_sign": [
+    "b3bbc110-3ef16a61",
+    "b501bb52-aab37014",
+    "b85eb331-920d81fe",
+    "b97b9ee8-0dfbbe35",
+    "ba5c759c-623fcd9d",
+    "bbddd5fa-1fb3ae4e",
+    "bda1cdfa-ecdcbce2",
+    "bfe52f47-395aca52",
+    "c12ea027-1f29fc11",
+    "c152d738-646ba59f",
+    "c3b940ca-5e220748"
+  ],
+  "drop": [
+    "bfb97ec2-23a5c362",
+    "c77bc56d-491f85ad"
+  ]
+}

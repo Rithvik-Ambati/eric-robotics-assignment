@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Label review</title>
+<style>
+  :root { --bg: #111418; --panel: #1b2027; --ink: #e8ebef; --muted: #9aa4b2; --line: #2d343f;
+          --accent: #4ea1ff; --cone: #ff9d2e; --barrier: #36d1ff; --unsure: #c9c9c9; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, sans-serif; }
+  header { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px 16px;
+           border-bottom: 1px solid var(--line); }
+  button { background: var(--panel); color: var(--ink); border: 1px solid var(--line);
+           border-radius: 6px; padding: 7px 14px; font: inherit; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button.on { border-color: var(--accent); background: #203147; }
+  kbd { background: #2a313b; border-radius: 3px; padding: 0 5px; font-size: 12px; }
+  main { padding: 12px 16px 24px; }
+  .help { color: var(--muted); margin: 0 0 10px; max-width: 100ch; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+  .grow { flex: 1; }
+  .signs { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px; }
+  @media (max-width: 800px) { .signs { grid-template-columns: 1fr; } }
+  canvas { width: 100%; height: auto; background: #000; border-radius: 6px; display: block; }
+  #frame { cursor: crosshair; touch-action: none; }
+  #status { color: var(--muted); }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+</style>
+</head>
+<body>
+<header>
+  <button id="tabSigns">1. Stop signs</button>
+  <button id="tabFrames">2. Cones and barriers</button>
+  <span class="grow"></span>
+  <span id="status" role="status"></span>
+</header>
+<main>
+  <section id="signs">
+    <p class="help">Is the object in the yellow box a <b>stop sign</b> seen from the front?
+      Answer <b>No</b> for other red signs (Do Not Enter, Yield) and for the backs of signs.
+      Use <b>Can't tell</b> when it is too blurred or hidden to decide.</p>
+    <div class="row">
+      <button data-answer="yes">Yes <kbd>Y</kbd></button>
+      <button data-answer="no">No <kbd>N</kbd></button>
+      <button data-answer="unsure">Can't tell <kbd>U</kbd></button>
+      <span class="grow"></span>
+      <button id="signBack">Back <kbd>←</kbd></button>
+      <button id="signNext">Skip <kbd>→</kbd></button>
+    </div>
+    <div class="signs">
+      <canvas id="whole" aria-label="Whole frame with the sign marked"></canvas>
+      <canvas id="zoom" aria-label="Enlarged sign"></canvas>
+    </div>
+  </section>
+
+  <section id="frames" hidden>
+    <p class="help">Make the boxes match what is really there, then press <b>Done</b>.
+      Click a box to select it; press <kbd>Delete</kbd> to remove it or <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> to change its type.
+      Drag on the picture to add a missed object. <b>Cone</b> means a traffic cone, not a drum,
+      tall tubular post or bollard. <b>Barrier</b> includes barricades and road barriers.
+      <b>Unsure</b> marks anything you cannot decide, so it is not scored.</p>
+    <div class="row">
+      <button data-label="cone"><span class="swatch" style="background:var(--cone)"></span>Cone <kbd>1</kbd></button>
+      <button data-label="barrier"><span class="swatch" style="background:var(--barrier)"></span>Barrier <kbd>2</kbd></button>
+      <button data-label="unsure"><span class="swatch" style="background:var(--unsure)"></span>Unsure <kbd>3</kbd></button>
+      <button id="remove">Delete box <kbd>Del</kbd></button>
+      <span class="grow"></span>
+      <button id="frameBack">Back <kbd>←</kbd></button>
+      <button id="frameNext">Skip <kbd>→</kbd></button>
+      <button id="done" class="on">Done <kbd>Enter</kbd></button>
+    </div>
+    <canvas id="frame" aria-label="Frame with editable boxes"></canvas>
+  </section>
+</main>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const colour = { cone: "#ff9d2e", barrier: "#36d1ff", unsure: "#c9c9c9" };
+let data, tab = "signs", signAt = 0, frameAt = 0, selected = -1, drawing = null, current = "cone";
+const cache = new Map();
+
+function load(id) {
+  if (!cache.has(id)) {
+    cache.set(id, new Promise((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = () => { cache.delete(id); reject(new Error("image failed to load")); };
+      image.src = "/image/" + id;
+    }));
+  }
+  return cache.get(id);
+}
+
+async function save(change) {
+  try {
+    const response = await fetch("/save", { method: "POST",
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify(change) });
+    if (!response.ok) throw new Error(await response.text());
+    progress("saved");
+  } catch (error) {
+    progress("NOT SAVED: " + error.message + ". Is the server still running?");
+  }
+}
+
+function progress(note) {
+  const answered = data.signs.filter((s) => s.answer !== null).length;
+  const done = data.frames.filter((f) => f.done).length;
+  const here = tab === "signs"
+    ? `sign ${Math.min(signAt + 1, data.signs.length)}`
+    : `frame ${Math.min(frameAt + 1, data.frames.length)}`;
+  $("status").textContent = `${here} · stop signs ${answered}/${data.signs.length} · ` +
+    `frames ${done}/${data.frames.length}` + (note ? ` · ${note}` : "");
+}
+
+async function showSign() {
+  const item = data.signs[signAt];
+  if (!item) return;
+  document.querySelectorAll("[data-answer]").forEach(
+    (b) => b.classList.toggle("on", b.dataset.answer === item.answer));
+  progress();
+  const image = await load(item.image);
+  if (item !== data.signs[signAt]) return;
+  const [x1, y1, x2, y2] = item.box;
+  const whole = $("whole"), w = whole.getContext("2d");
+  whole.width = image.width; whole.height = image.height;
+  w.drawImage(image, 0, 0);
+  w.strokeStyle = "#ffe600"; w.lineWidth = 3;
+  w.strokeRect(x1 - 4, y1 - 4, x2 - x1 + 8, y2 - y1 + 8);
+  const side = Math.max(x2 - x1, y2 - y1) * 2.2;
+  const zoom = $("zoom"), z = zoom.getContext("2d");
+  zoom.width = zoom.height = 480;
+  z.fillStyle = "#000"; z.fillRect(0, 0, 480, 480);
+  z.drawImage(image, (x1 + x2 - side) / 2, (y1 + y2 - side) / 2, side, side, 0, 0, 480, 480);
+  const scale = 480 / side;
+  z.strokeStyle = "#ffe600"; z.lineWidth = 1;
+  z.strokeRect(240 - (x2 - x1) * scale / 2 - 3, 240 - (y2 - y1) * scale / 2 - 3,
+               (x2 - x1) * scale + 6, (y2 - y1) * scale + 6);
+  if (data.signs[signAt + 1]) load(data.signs[signAt + 1].image);
+}
+
+function answer(value) {
+  const item = data.signs[signAt];
+  if (!item) return;
+  item.answer = value;
+  save({ kind: "sign", key: item.key, answer: value });
+  if (signAt < data.signs.length - 1) signAt += 1;
+  showSign();
+}
+
+async function showFrame() {
+  const item = data.frames[frameAt];
+  if (!item) return;
+  progress();
+  const image = await load(item.image);
+  if (item !== data.frames[frameAt]) return;
+  paint(image);
+  if (data.frames[frameAt + 1]) load(data.frames[frameAt + 1].image);
+}
+
+function paint(image) {
+  const item = data.frames[frameAt], canvas = $("frame"), c = canvas.getContext("2d");
+  canvas.width = image.width; canvas.height = image.height;
+  c.drawImage(image, 0, 0);
+  const boxes = drawing ? item.boxes.concat([{ label: current, box: drawing }]) : item.boxes;
+  boxes.forEach((entry, i) => {
+    const [x1, y1, x2, y2] = entry.box;
+    c.lineWidth = i === selected ? 4 : 2;
+    c.strokeStyle = colour[entry.label];
+    c.setLineDash(entry.label === "unsure" ? [6, 4] : []);
+    c.strokeRect(x1, y1, x2 - x1, y2 - y1);
+    c.setLineDash([]);
+    c.font = "14px system-ui";
+    const text = entry.label + (i === selected ? " (selected)" : "");
+    c.fillStyle = "rgba(0,0,0,.65)";
+    c.fillRect(x1, y1 - 17, c.measureText(text).width + 8, 17);
+    c.fillStyle = colour[entry.label];
+    c.fillText(text, x1 + 4, y1 - 4);
+  });
+  document.querySelectorAll("[data-label]").forEach((b) => b.classList.toggle(
+    "on", b.dataset.label === (selected >= 0 ? item.boxes[selected].label : current)));
+}
+
+function saveFrame(done) {
+  const item = data.frames[frameAt];
+  item.done = done;
+  save({ kind: "frame", image: item.image, boxes: item.boxes, done });
+}
+
+async function redraw() { paint(await load(data.frames[frameAt].image)); }
+
+function setLabel(label) {
+  current = label;
+  if (selected >= 0) {
+    data.frames[frameAt].boxes[selected].label = label;
+    saveFrame(data.frames[frameAt].done);
+  }
+  redraw();
+}
+
+function removeBox() {
+  if (selected < 0) return;
+  data.frames[frameAt].boxes.splice(selected, 1);
+  selected = -1;
+  saveFrame(data.frames[frameAt].done);
+  redraw();
+}
+
+function move(step) {
+  selected = -1; drawing = null;
+  if (tab === "signs") {
+    signAt = Math.max(0, Math.min(data.signs.length - 1, signAt + step)); showSign();
+  } else {
+    frameAt = Math.max(0, Math.min(data.frames.length - 1, frameAt + step)); showFrame();
+  }
+}
+
+function finish() { saveFrame(true); move(1); }
+
+function point(event) {
+  const canvas = $("frame"), rect = canvas.getBoundingClientRect();
+  return [Math.max(0, Math.min(canvas.width, (event.clientX - rect.left) * canvas.width / rect.width)),
+          Math.max(0, Math.min(canvas.height, (event.clientY - rect.top) * canvas.height / rect.height))];
+}
+
+let start = null;
+$("frame").addEventListener("pointerdown", (event) => {
+  start = point(event);
+  $("frame").setPointerCapture(event.pointerId);
+});
+$("frame").addEventListener("pointermove", (event) => {
+  if (!start) return;
+  const [x, y] = point(event);
+  if (Math.abs(x - start[0]) > 5 || Math.abs(y - start[1]) > 5) {
+    selected = -1;
+    drawing = [Math.min(x, start[0]), Math.min(y, start[1]), Math.max(x, start[0]), Math.max(y, start[1])];
+    redraw();
+  }
+});
+$("frame").addEventListener("pointerup", (event) => {
+  if (!start) return;
+  const boxes = data.frames[frameAt].boxes;
+  if (drawing) {
+    if (drawing[2] - drawing[0] >= 4 && drawing[3] - drawing[1] >= 4) {
+      boxes.push({ label: current, box: drawing.map((v) => Math.round(v * 10) / 10) });
+      selected = boxes.length - 1;
+      saveFrame(data.frames[frameAt].done);
+    }
+    drawing = null;
+  } else {
+    const [x, y] = point(event);
+    // The smallest box under the pointer wins, so nested boxes stay reachable.
+    let best = -1, area = Infinity;
+    boxes.forEach(({ box: [x1, y1, x2, y2] }, i) => {
+      const a = (x2 - x1) * (y2 - y1);
+      if (x >= x1 - 3 && x <= x2 + 3 && y >= y1 - 3 && y <= y2 + 3 && a < area) { best = i; area = a; }
+    });
+    selected = best;
+  }
+  start = null;
+  redraw();
+});
+
+function open(name) {
+  tab = name;
+  $("signs").hidden = name !== "signs";
+  $("frames").hidden = name !== "frames";
+  $("tabSigns").classList.toggle("on", name === "signs");
+  $("tabFrames").classList.toggle("on", name === "frames");
+  selected = -1;
+  (name === "signs" ? showSign : showFrame)();
+}
+
+$("tabSigns").onclick = () => open("signs");
+$("tabFrames").onclick = () => open("frames");
+document.querySelectorAll("[data-answer]").forEach((b) => b.onclick = () => answer(b.dataset.answer));
+document.querySelectorAll("[data-label]").forEach((b) => b.onclick = () => setLabel(b.dataset.label));
+$("signBack").onclick = $("frameBack").onclick = () => move(-1);
+$("signNext").onclick = $("frameNext").onclick = () => move(1);
+$("remove").onclick = removeBox;
+$("done").onclick = finish;
+document.querySelectorAll("button").forEach((b) => b.addEventListener("mouseup", () => b.blur()));
+
+document.addEventListener("keydown", (event) => {
+  if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
+  const key = event.key.toLowerCase();
+  if (key === "arrowleft") move(-1);
+  else if (key === "arrowright") move(1);
+  else if (tab === "signs" && { y: 1, n: 1, u: 1 }[key]) answer({ y: "yes", n: "no", u: "unsure" }[key]);
+  else if (tab === "frames" && { 1: 1, 2: 1, 3: 1 }[key]) setLabel(["cone", "barrier", "unsure"][key - 1]);
+  else if (tab === "frames" && (key === "delete" || key === "backspace" || key === "x")) removeBox();
+  else if (tab === "frames" && key === "enter") { event.preventDefault(); finish(); }
+});
+
+fetch("/data").then((r) => r.json()).then((loaded) => {
+  data = loaded;
+  const first = (list, open_) => Math.max(0, list.findIndex(open_));
+  signAt = first(data.signs, (s) => s.answer === null);
+  frameAt = first(data.frames, (f) => !f.done);
+  open(data.signs.some((s) => s.answer === null) ? "signs" : "frames");
+});
+</script>
+</body>
+</html>
