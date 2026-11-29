@@ -1,6 +1,6 @@
 {
   "images": 367,
-  "detections": 1103,
+  "detections": 1172,
   "camera": {
     "hfov_deg": 70.0,
     "height_m": 1.4,
@@ -11,16 +11,16 @@
       "pitch_deg": 0.0,
       "per_class": {
         "barrier": {
-          "objects": 243,
-          "median_size_over_ground": 1.4000424699118408,
-          "within_25pct": 0.32510288065843623,
-          "flagged_disagree": 0.16872427983539096
+          "objects": 234,
+          "median_size_over_ground": 1.400362222824358,
+          "within_25pct": 0.3504273504273504,
+          "flagged_disagree": 0.15384615384615385
         },
         "cone": {
-          "objects": 820,
-          "median_size_over_ground": 1.8212368758446966,
-          "within_25pct": 0.1048780487804878,
-          "flagged_disagree": 0.20853658536585365
+          "objects": 893,
+          "median_size_over_ground": 1.8384938443801366,
+          "within_25pct": 0.09966405375139978,
+          "flagged_disagree": 0.21388577827547592
         }
       }
     },
@@ -28,16 +28,16 @@
       "pitch_deg": -4.453932154583984,
       "per_class": {
         "barrier": {
-          "objects": 221,
-          "median_size_over_ground": 0.7040358250901747,
-          "within_25pct": 0.38461538461538464,
-          "flagged_disagree": 0.09954751131221719
+          "objects": 212,
+          "median_size_over_ground": 0.7187108654892067,
+          "within_25pct": 0.37264150943396224,
+          "flagged_disagree": 0.10377358490566038
         },
         "cone": {
-          "objects": 773,
-          "median_size_over_ground": 0.8848393731771762,
-          "within_25pct": 0.5019404915912031,
-          "flagged_disagree": 0.01164294954721863
+          "objects": 838,
+          "median_size_over_ground": 0.8771139998160242,
+          "within_25pct": 0.4797136038186158,
+          "flagged_disagree": 0.013126491646778043
         }
       }
     }

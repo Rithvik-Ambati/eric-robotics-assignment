@@ -54,17 +54,25 @@ def main() -> None:
     images = [cv2.imread(str(p)) for p in sorted((data / "images" / "val_roadwork").glob("*.jpg"))[:100]]
     scratch = ROOT / "runs" / "pruned"
     scratch.mkdir(parents=True, exist_ok=True)
-    rows = []
+    rows, targets = [], []
     for amount in args.amounts:
         target = scratch / f"pruned_{int(amount * 100)}.pt"
         sparsity = prune_model(args.weights, amount, target)
-        row = {"amount": amount, "sparsity": sparsity,
-               "accuracy": evaluate(target, data, 640, args.device)}
-        row.update(latency(target, args.device, 640, False, images))
-        rows.append(row)
-        print(f"amount {amount:.0%}: mAP50 {row['accuracy']['mean']['ap50']:.3f}, "
+        rows.append({"amount": amount, "sparsity": sparsity,
+                     "accuracy": evaluate(target, data, 640, args.device)})
+        targets.append(target)
+
+    # One timing per model drifts with the GPU's clock, so the models take turns
+    # and each keeps its median run.
+    timings = [[] for _ in targets]
+    for _ in range(3):
+        for index, target in enumerate(targets):
+            timings[index].append(latency(target, args.device, 640, False, images))
+    for row, runs in zip(rows, timings):
+        row.update(sorted(runs, key=lambda run: run["fps"])[len(runs) // 2])
+        print(f"amount {row['amount']:.0%}: mAP50 {row['accuracy']['mean']['ap50']:.3f}, "
               f"{row['fps']:.1f} FPS", flush=True)
-        (ROOT / "results" / "pruning.json").write_text(json.dumps(rows, indent=2))
+    (ROOT / "results" / "pruning.json").write_text(json.dumps(rows, indent=2))
 
 
 if __name__ == "__main__":

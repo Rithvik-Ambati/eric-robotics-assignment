@@ -1,6 +1,6 @@
-description: Ultralytics YOLO26n model trained on D:\rithvik_new\datasets\navdet_full\yolo\navdet.yaml
+description: Ultralytics YOLO26n model trained on navdet_bdd/yolo/navdet.yaml
 author: Ultralytics
-date: "2026-11-29T04:50:13.129103+05:30"
+date: "2026-11-29T12:32:13.265072+05:30"
 version: "8.4.220"
 license: AGPL-3.0 License (https://ultralytics.com/license)
 docs: https://docs.ultralytics.com
@@ -16,7 +16,7 @@ names:
   1: barrier
   2: stop_sign
 args:
-  data: D:\rithvik_new\datasets\navdet_full\yolo\calibration.yaml
+  data: navdet_full/yolo/calibration.yaml
   batch: 1
   fraction: 1.0
   quantize: 8

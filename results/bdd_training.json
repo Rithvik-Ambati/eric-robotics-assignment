@@ -1,0 +1,23 @@
+{
+  "bdd_train_frames_considered": 7201,
+  "available": {
+    "positive": 335,
+    "hard_negative": 148,
+    "sign_negative": 2962
+  },
+  "selected": {
+    "positive": 335,
+    "hard_negative": 148,
+    "sign_negative": 452
+  },
+  "frames_added": 933,
+  "frames_dropped_after_inspection": 2,
+  "frames_with_wrong_stop_labels_removed": 11,
+  "pseudo_boxes_added": {
+    "barrier": 240,
+    "cone": 131,
+    "stop_sign": 42
+  },
+  "train_images_before": 5343,
+  "train_images_after": 6255
+}
