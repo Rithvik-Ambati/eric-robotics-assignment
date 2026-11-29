@@ -120,6 +120,11 @@
         <div class="card"><h2>Detection accuracy</h2><div class="scroll"><table id="accuracy-table"></table></div><p class="hint">Cone and barrier are scored on ROADWork validation images, stop sign on COCO validation images.</p></div>
         <div class="card"><h2>Training data</h2><div class="scroll"><table id="data-table"></table></div><p class="hint">Pseudo-labels exist only in training. Validation uses human annotation.</p></div>
       </div>
+      <div class="card" id="bdd">
+        <h2>Held-out BDD100K frames</h2>
+        <div class="scroll"><table id="bdd-table"></table></div>
+        <p id="bdd-note" class="hint"></p>
+      </div>
       <div class="card"><h2>Validation accuracy during training</h2><div id="training" class="chart"></div></div>
       <div id="nuscenes">
         <div class="card">

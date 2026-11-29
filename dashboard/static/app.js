@@ -433,8 +433,22 @@
     const counts = (o) => Object.entries(o).map(([k, v]) => `${NAMES[k] || k} ${v}`).join(", ") || "–";
     table("data-table", cols("Split", "#Images", "Human boxes", "Pseudo boxes"),
       Object.entries(summary?.subsets || {}).map(([k, s]) => [k, String(s.images), counts(s.human_boxes), counts(s.pseudo_boxes)]));
+    const bdd = state.results.bdd_eval;
+    $("bdd").hidden = !bdd;
+    if (bdd) {
+      const scores = [];
+      for (const [model, classes] of Object.entries(bdd.models)) {
+        for (const [name, c] of Object.entries(classes)) {
+          scores.push([model, NAMES[name], String(c.objects), String(c.found), String(c.false_alarms),
+            pct(c.precision), pct(c.recall), pct(c.ap50)]);
+        }
+      }
+      table("bdd-table", cols("Model", "Class", "#Objects", "#Found", "#False alarms", "#Precision", "#Recall", "#AP50"), scores);
+      $("bdd-note").textContent = `Stop signs are scored on ${bdd.test_frames} frames, cones and barriers on ` +
+        `${bdd.labelled_work_zone_frames}. Found and false alarms are counted at confidence ${bdd.confidence}. ${bdd.labels}`;
+    }
     const stages = Object.entries(state.results.training || {});
-    Charts.lines($("training"), stages.slice(0, 3).map(([name, epochs], i) => ({
+    Charts.lines($("training"), stages.slice(0, 4).map(([name, epochs], i) => ({
       name, color: `var(--series-${i + 1})`,
       points: epochs.map((e) => ({ x: e.epoch, y: e["metrics/mAP50(B)"] * 100 })),
     })), { xLabel: "Epoch", yLabel: "mAP50 (%)", digits: 1 });
@@ -456,25 +470,34 @@
       select.addEventListener("change", renderNuscenes);
     }
     const s = report.settings[select.value];
-    const fused = s.common.fused;
+    const all = s.all_scenes;
+    const fused = all.common.fused;
     tiles("nusc-tiles", [
-      { label: "Mean absolute error, fused", value: fmt(fused.mae_m, 2, " m"), note: `${fused.n || 0} objects in test scenes` },
+      { label: "Mean absolute error, fused", value: fmt(fused.mae_m, 2, " m"), note: `${fused.n || 0} objects in all scenes` },
       { label: "Median relative error, fused", value: pct(fused.median_abs_rel), note: `${pct(fused.within_20pct)} within 20%` },
-      { label: "90% range, measured coverage", value: pct(s.interval.test_coverage), note: `uncalibrated range covered ${pct(s.interval.test_coverage_gaussian)}` },
-      ...(s.matched_recall !== undefined ? [{ label: "Labelled objects detected", value: pct(s.matched_recall), note: "IoU at least 0.4" }] : []),
+      ...Object.entries(s.recall || {}).map(([name, r]) => (
+        { label: `${NAMES[name]} objects detected`, value: pct(r.recall), note: `${r.found} of ${r.objects}, IoU at least 0.4` })),
     ]);
     const rows = [];
-    for (const [priors, block] of [["Default priors", s], ["Priors fitted on calibration scenes", s.fitted_priors]]) {
+    const blocks = [
+      ["All scenes, default priors", all],
+      ["Held-out scenes, default priors", s],
+      ["Held-out scenes, priors fitted on the others", s.fitted_priors],
+    ];
+    for (const [setting, block] of blocks) {
       for (const [key, label] of METHODS) {
         const e = block.common[key];
-        rows.push([priors, label, String(e.n || 0), fmt(e.mae_m, 2, " m"), pct(e.abs_rel), pct(e.median_abs_rel), pct(e.within_20pct)]);
+        rows.push([setting, label, String(e.n || 0), fmt(e.mae_m, 2, " m"), pct(e.abs_rel), pct(e.median_abs_rel), pct(e.within_20pct)]);
       }
     }
-    table("nusc-table", cols("Priors", "Method", "#Objects", "#MAE", "#Mean rel. error", "#Median rel. error", "#Within 20%"), rows);
-    $("nusc-note").textContent = `${report.dataset}. Test scenes: ${report.test_scenes.join(", ")}. All three methods are compared on the same objects.`;
+    table("nusc-table", cols("Scenes and priors", "Method", "#Objects", "#MAE", "#Mean rel. error", "#Median rel. error", "#Within 20%"), rows);
+    $("nusc-note").textContent = `${report.dataset}, using the camera calibration that nuScenes provides. ` +
+      `Held-out scenes: ${report.test_scenes.join(", ")}. All three methods are compared on the same objects. ` +
+      `A 90% range covered ${pct(s.interval.test_coverage_gaussian)} of held-out objects with the Gaussian factor and ` +
+      `${pct(s.interval.test_coverage)} with a factor calibrated on the other scenes.`;
     Charts.lines($("nusc-range"), METHODS.map(([key, label], i) => ({
       name: label, color: `var(--series-${i + 1})`,
-      points: s.by_range.filter((b) => b[key].n).map((b) => ({ x: (b.range_m[0] + b.range_m[1]) / 2, y: b[key].median_abs_rel * 100 })),
+      points: all.by_range.filter((b) => b[key].n).map((b) => ({ x: (b.range_m[0] + b.range_m[1]) / 2, y: b[key].median_abs_rel * 100 })),
     })), { xLabel: "Distance, bin centre (m)", yLabel: "Median error (%)", digits: 1 });
     Charts.scatter($("nusc-scatter"), ["cone", "barrier"].map((name, i) => ({
       name: NAMES[name], color: `var(--series-${i + 1})`,

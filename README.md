@@ -13,19 +13,20 @@ optimisations on CPU and GPU. A local web dashboard shows all of it.
 
 <sub>Model output on two ROADWork validation frames (ODC-By, see
 [credits](assets/samples/CREDITS.md)), camera pitch −4.5° from the horizon
-calibration below. The distances are estimates and have no measured ground
-truth.</sub>
+calibration below. These two frames have no measured distances; accuracy is
+reported under [Distance](#distance).</sub>
 
 ## At a glance
 
 | Question | Measured answer |
 |---|---|
-| Detection accuracy | mAP50 0.649, mAP50-95 0.435 over the three classes |
-| Speed on CPU (i5-9300H) | 20.1 FPS in PyTorch, **32.8 FPS** with OpenVINO INT8 |
-| Speed on GPU (GTX 1650) | 63.0 FPS |
-| Cost of that INT8 speed-up | mAP50 0.649 → 0.645, file 5.4 MB → 3.3 MB |
-| Weakest point | barriers: only about two in five are found |
-| Distance accuracy | **not validated** against ground truth; see [Distance](#distance) |
+| Detection accuracy | mAP50 0.661, mAP50-95 0.442 over the three classes |
+| On held-out BDD100K frames | AP50: cone 0.892, barrier 0.702, stop sign 0.505; labels added for this project, see [BDD100K](#bdd100k) |
+| Speed on CPU (i5-9300H) | 20.4 FPS in PyTorch, **31.8 FPS** with OpenVINO INT8 |
+| Speed on GPU (GTX 1650) | 59.0 FPS |
+| Cost of that INT8 speed-up | mAP50 0.661 → 0.657, file 5.4 MB → 3.3 MB |
+| Weakest points | only about two in five ROADWork barriers are found; many false stop signs on BDD100K |
+| Distance accuracy on nuScenes | median error **5.6 %**, mean 1.35 m, on 629 detected objects with known camera settings; see [Distance](#distance) |
 
 ## Quick start
 
@@ -73,9 +74,9 @@ ONNX Runtime Web from the jsDelivr network, so it needs an internet connection.
 
 On the test laptop the model took about 0.1–0.25 s per frame with WebGPU and
 0.3–0.4 s with WebAssembly on the CPU, slower than the native formats below. On
-the nine samples it found all 37 objects that the Python pipeline reports, with
-distances within 0.2 m, and one additional low-confidence cone. The live camera
-mode has not been tested.
+the nine samples it found all 40 objects that the Python pipeline reports, plus
+one more cone. Distances agreed within 0.3 m, except for one low-confidence cone
+that differed by 0.6 m. The live camera mode has not been tested.
 
 ## The analysis dashboard
 
@@ -93,8 +94,8 @@ mode has not been tested.
 | Requirement | Where |
 |---|---|
 | Detect cones, barriers, stop signs | `scripts/train.py`, `weights/navdet_yolo26n.pt` |
-| BDD100K and other datasets | `scripts/download_data.py`, `scripts/build_dataset.py` |
-| Transfer learning | COCO-pretrained YOLO26n fine-tuned in three rounds |
+| BDD100K and other datasets | `scripts/bdd_data.py` (training frames and test split), `scripts/eval_bdd.py`, `scripts/build_dataset.py` |
+| Transfer learning | COCO-pretrained YOLO26n fine-tuned in four rounds |
 | Clean, modular code | `navdet/` library, thin `scripts/` and `dashboard/` |
 | Distance from geometry | `navdet/geometry/` |
 | `Cone, 1.5m` annotations | `navdet/annotate.py` |
@@ -117,9 +118,9 @@ image ─► YOLO26n ─► ground-contact cue ─┐
 * **Known size:** `Z = f · H_object / h_pixels`.
 * **Fusion:** inverse-variance weighting. Cues that disagree are flagged `(?)`
   and the range widens.
-* **Range:** the fused uncertainty times 1.645 (a Gaussian 90 % interval,
-  uncalibrated). Running the nuScenes evaluation replaces that factor with a
-  calibrated one.
+* **Range:** the fused uncertainty times 1.645, a Gaussian 90 % interval. The
+  nuScenes evaluation can replace that factor with a calibrated one
+  (`--apply-calibration`); see [Distance](#distance) for why it is not applied.
 
 Details and the reasons behind each choice: [`docs/design.md`](docs/design.md).
 
@@ -139,14 +140,15 @@ GTX 1650 (Windows 11). The raw numbers are in [`results/`](results/).
 
 | Split | Images | Cone boxes | Barrier boxes | Stop sign boxes |
 |---|---:|---:|---:|---:|
-| train (human labels) | 5343 | 14765 | 6785 | 693 |
-| train (pseudo-labels added) | | 24 | 15 | 146 |
+| train (human labels) | 6255 | 14765 | 6785 | 693 |
+| train (pseudo-labels added) | | 152 | 247 | 187 |
 | validation, ROADWork | 367 | 1172 | 486 | |
 | validation, COCO | 69 | | | 75 |
 
-The training images are 4621 from ROADWork, 600 from COCO and 122 from BDD100K.
-Training ran in three rounds at batch size 8: 22 epochs (stage 1) and 15 more
-(stage 2) with 1470 ROADWork images, then 20 more (stage 3) with all 4621.
+The training images are 4621 from ROADWork, 600 from COCO and 1034 from BDD100K.
+Training ran in four rounds at batch size 8: 22 epochs (stage 1) and 15 more
+(stage 2) with 1470 ROADWork images, 20 more (stage 3) with all 4621, and 15
+more (stage 4, the deployed model) after adding BDD100K frames.
 
 ### Detection accuracy (640 px)
 
@@ -154,33 +156,86 @@ Each class is scored on the dataset that labels it.
 
 | Class | Validated on | Precision | Recall | AP50 | AP50-95 |
 |---|---|---:|---:|---:|---:|
-| Cone | ROADWork | 0.765 | 0.614 | 0.667 | 0.370 |
-| Barrier | ROADWork | 0.671 | 0.410 | 0.444 | 0.235 |
-| Stop sign | COCO | 0.878 | 0.769 | 0.836 | 0.699 |
-| **Mean** | | **0.771** | **0.597** | **0.649** | **0.435** |
+| Cone | ROADWork | 0.744 | 0.647 | 0.677 | 0.379 |
+| Barrier | ROADWork | 0.662 | 0.395 | 0.442 | 0.240 |
+| Stop sign | COCO | 0.841 | 0.849 | 0.864 | 0.708 |
+| **Mean** | | **0.749** | **0.630** | **0.661** | **0.442** |
 
-**What the larger training set changed.** Same validation images before (stage 2)
-and after (stage 3):
+**What each round changed.** All rounds scored on the same validation images:
 
 | AP50 | Cone | Barrier | Stop sign | Mean | mAP50-95 |
 |---|---:|---:|---:|---:|---:|
 | Stage 1 | 0.601 | 0.374 | 0.840 | 0.605 | 0.409 |
 | Stage 2 | 0.633 | 0.387 | 0.846 | 0.622 | 0.422 |
-| **Stage 3** | **0.667** | **0.444** | 0.836 | **0.649** | **0.435** |
+| Stage 3 | 0.667 | 0.444 | 0.836 | 0.649 | 0.435 |
+| **Stage 4** | **0.677** | 0.442 | **0.864** | **0.661** | **0.442** |
 
-At the confidence the dashboard uses (0.3), barriers found rose from 147 to 180
-of 466 (false alarms 68 to 75), and cones from 661 to 673 of 1160 (false alarms
-182 to 156). Stage 3 also trained for 20 extra epochs, so the gain cannot be
-credited to the added images alone.
+Stage 3 added ROADWork images. At the confidence the dashboard uses (0.3),
+barriers found rose from 147 to 180 of 466 (false alarms 68 to 75), and cones
+from 661 to 673 of 1160 (false alarms 182 to 156). Stage 4 added BDD100K frames:
+mean recall rose from 0.597 to 0.630, mean precision fell from 0.771 to 0.749,
+and barrier AP50 did not improve. Each round also trained for extra epochs, so a
+gain cannot be credited to the added images alone.
 
 **How independent is the validation set?** It follows ROADWork's own
-geographic split: of the training images that carry a GPS position (2678 of
-4621), none is within 150 m of a validation image. 261 of the 367 validation
+geographic split: of the ROADWork training images that carry a GPS position
+(2678 of 4621), none is within 150 m of a validation image. 261 of the 367 validation
 images still come from drives that also appear in training. On the other 106,
 from drives used in no round of training, stage 3 still improves on stage 2:
 AP50 for cones 0.650 → 0.676, for barriers 0.346 → 0.393. Barriers score lower
 there than on the shared drives (0.465), so expect less on new roads. The best
 training epoch was also chosen using the validation images.
+
+### BDD100K
+
+BDD100K is used for training and for a separate test.
+
+**Training frames.** Its detection labels have no cone, barrier or stop sign
+class, so the frames added for stage 4 rely on pseudo-labels: cones and barriers
+from the stage 3 model at confidence 0.5 or more, and stop signs where a COCO
+model agrees with one of BDD100K's "traffic sign" boxes. Frames with an
+uncertain object were skipped. Of 935 selected frames, 335 contain pseudo-labelled
+objects and 600 are background, including 148 where stage 3 reported a stop sign
+that the COCO model did not see. Two frames were then dropped and wrong stop
+labels removed from 11
+([`configs/bdd_label_fixes.json`](configs/bdd_label_fixes.json)). Of the 933
+left, 21 were among the 122 frames used earlier, giving 1034 in training.
+
+**Test frames.** 2799 frames of the BDD100K validation set, none sharing a file
+name prefix with a training frame. The labels for the three classes were added
+for this project by checking model proposals against the images
+([`results/bdd_test_labels.json`](results/bdd_test_labels.json)). **They are not
+part of BDD100K and are not independent human annotation.**
+
+* Stop signs are scored on all 2799 frames: 53 signs, from 575 candidates
+  proposed by the stage 3 model, a COCO model and red "traffic sign" boxes.
+* Cones and barriers are scored on 140 frames: 110 sampled from those where
+  stage 3 proposed one and 30 from the others; 78 contain such an object.
+* Doubtful objects and boxes with a side under 12 px are neither hits nor false
+  alarms.
+* Detections from stage 3 or 4 that matched no label were checked once more
+  without showing which model made them. This added one doubtful object.
+
+At confidence 0.3, matching at IoU 0.5 (AP50 uses all confidences):
+
+| Class (objects) | Model | Found | False alarms | Precision | Recall | AP50 |
+|---|---|---:|---:|---:|---:|---:|
+| Cone (53) | Stage 3 | 36 | 3 | 0.923 | 0.679 | 0.896 |
+| | **Stage 4** | 38 | 4 | 0.905 | 0.717 | 0.892 |
+| Barrier (83) | Stage 3 | 47 | 23 | 0.671 | 0.566 | 0.627 |
+| | **Stage 4** | 53 | 13 | 0.803 | 0.639 | 0.702 |
+| Stop sign (53) | Stage 3 | 24 | 41 | 0.369 | 0.453 | 0.466 |
+| | **Stage 4** | 25 | 38 | 0.397 | 0.472 | 0.505 |
+
+* **Barriers gained most** with stage 4; cones are about the same.
+* **Stop signs are weak here.** False alarms outnumber the signs found, and AP50
+  is far below the 0.864 on COCO. Of stage 4's 38 false alarms, 12 are "Do Not
+  Enter" signs (stage 3: 8), 3 backs of signs (stage 3: 9), 2 "stop ahead"
+  signs, 2 lamps or glare and 19 other things.
+* **Read the comparison with care.** Counts are small. The cone and barrier
+  frames and their proposed boxes came from stage 3, which can favour stage 3,
+  and a stop sign that every candidate source missed is not counted. These scores
+  do not compare with published BDD100K results.
 
 ### Before and after optimisation
 
@@ -189,57 +244,98 @@ images.
 
 | Format | Device | Size | Mean latency | p95 | FPS | mAP50 | mAP50-95 |
 |---|---|---:|---:|---:|---:|---:|---:|
-| PyTorch FP32 | GPU | 5.4 MB | 15.9 ms | 16.5 ms | 63.0 | 0.649 | 0.435 |
-| PyTorch FP16 | GPU | 5.4 MB | 17.0 ms | 20.1 ms | 58.9 | 0.651 | 0.434 |
-| PyTorch FP32 (baseline) | CPU | 5.4 MB | 49.8 ms | 56.9 ms | 20.1 | 0.649 | 0.435 |
-| ONNX Runtime FP32 | CPU | 9.8 MB | 46.5 ms | 49.7 ms | 21.5 | 0.649 | 0.435 |
-| ONNX Runtime INT8, all operators | CPU | 3.1 MB | 36.3 ms | 40.4 ms | 27.5 | **0.000** | **0.000** |
-| ONNX Runtime INT8, convolutions only | CPU | 3.0 MB | 58.8 ms | 64.2 ms | 17.0 | 0.641 | 0.415 |
-| OpenVINO FP32 | CPU | 10.0 MB | 43.0 ms | 45.8 ms | 23.2 | 0.649 | 0.435 |
-| **OpenVINO INT8** | CPU | 3.3 MB | 30.5 ms | 32.9 ms | **32.8** | 0.645 | 0.430 |
+| PyTorch FP32 | GPU | 5.4 MB | 16.9 ms | 22.2 ms | 59.0 | 0.661 | 0.442 |
+| PyTorch FP16 | GPU | 5.4 MB | 16.4 ms | 17.3 ms | 60.9 | 0.660 | 0.442 |
+| PyTorch FP32 (baseline) | CPU | 5.4 MB | 48.9 ms | 55.6 ms | 20.4 | 0.661 | 0.442 |
+| ONNX Runtime FP32 | CPU | 9.8 MB | 45.9 ms | 53.5 ms | 21.8 | 0.661 | 0.442 |
+| ONNX Runtime INT8, all operators | CPU | 3.1 MB | 35.6 ms | 39.7 ms | 28.1 | **0.000** | **0.000** |
+| ONNX Runtime INT8, convolutions only | CPU | 3.0 MB | 63.0 ms | 68.1 ms | 15.9 | 0.640 | 0.424 |
+| OpenVINO FP32 | CPU | 10.0 MB | 45.0 ms | 50.1 ms | 22.2 | 0.661 | 0.442 |
+| **OpenVINO INT8** | CPU | 3.3 MB | 31.5 ms | 37.0 ms | **31.8** | 0.657 | 0.439 |
 
-Frame rates vary by several percent between runs on this laptop, more for some
-formats.
+Frame rates vary between runs on this laptop, by several percent or more, and
+drop further when other programs are running.
 
-* **Use OpenVINO INT8 on this CPU:** 1.63 times the baseline frame rate for 0.4
+* **Use OpenVINO INT8 on this CPU:** 1.56 times the baseline frame rate for 0.4
   points of mAP50.
 * **Quantising every operator destroys the model.** The output tensor holds box
   coordinates in pixels (up to several hundred) next to class scores between 0
-  and 1. With one 8-bit scale for both, the scores round to zero: on a sample
-  image the highest class score is 0.76 in FP32 and 0.00 after this recipe.
+  and 1. With one 8-bit scale for both, the scores round to zero: on the sample
+  `coco_1.jpg` the highest class score is 0.90 in FP32 and 0.00 after this
+  recipe.
 * **Quantising convolutions only keeps most of the accuracy but runs slower**
   than FP32 here. This CPU has no VNNI instructions for fast INT8 arithmetic.
-* **FP16 brought no speed-up on the GTX 1650.**
+* **FP16 made no meaningful difference to speed on the GTX 1650.**
 
 Input resolution trades accuracy for CPU speed (PyTorch FP32):
 
 | Input | CPU FPS | GPU FPS | mAP50 | mAP50-95 |
 |---:|---:|---:|---:|---:|
-| 640 | 20.1 | 63.0 | 0.649 | 0.435 |
-| 512 | 27.9 | 60.5 | 0.588 | 0.390 |
-| 416 | 30.4 | 63.1 | 0.544 | 0.359 |
-| 320 | 39.4 | 63.1 | 0.444 | 0.308 |
+| 640 | 20.4 | 59.0 | 0.661 | 0.442 |
+| 512 | 28.4 | 61.0 | 0.605 | 0.397 |
+| 416 | 31.2 | 64.0 | 0.543 | 0.361 |
+| 320 | 39.7 | 65.0 | 0.455 | 0.311 |
 
 Unstructured L1 pruning without retraining, GPU:
 
 | Weights zeroed | mAP50 | mAP50-95 | FPS |
 |---:|---:|---:|---:|
-| 0 % | 0.649 | 0.435 | 61.1 |
-| 20 % | 0.644 | 0.428 | 59.0 |
-| 40 % | 0.589 | 0.377 | 63.3 |
-| 60 % | 0.331 | 0.175 | 64.2 |
+| 0 % | 0.661 | 0.442 | 48.5 |
+| 20 % | 0.653 | 0.430 | 54.8 |
+| 40 % | 0.605 | 0.377 | 52.4 |
+| 60 % | 0.345 | 0.193 | 60.3 |
 
-Zeroed weights leave every tensor the same shape, so pruning of this kind costs
-accuracy without a meaningful gain in speed.
+Zeroed weights leave every tensor the same shape, so the hardware does the same
+work. Each speed is the median of three runs taken in turn. GPU timings on this
+laptop still swing widely, and no pruned model shows a gain that stands out from
+that variation, while accuracy falls.
 
 ### Distance
 
-**The distance estimates have not been checked against measured distances.** None
-of the training datasets provides them. `scripts/eval_distance_nuscenes.py`
-measures the error against nuScenes 3D boxes, but no result from it is included
-here. What has been measured is below.
+Distances were compared with the 3D ground truth of
+[nuScenes](https://www.nuscenes.org/nuscenes) v1.0-mini: ten scenes, six cameras,
+cones and barriers up to 60 m. The camera's focal length, height and pitch come
+from nuScenes, and nothing in the estimator was tuned on this data. Ground truth
+is the horizontal distance to the nearest point of the object's footprint.
 
-**1. Simulated error.** A Monte Carlo run perturbs camera pitch, camera height,
+**1. On the model's own detections** (629 objects: 566 cones, 63 barriers):
+
+| Method | Mean absolute error | Median relative error | Within 20 % |
+|---|---:|---:|---:|
+| Ground contact only | 3.51 m | 7.3 % | 82.5 % |
+| Known size only | 1.04 m | 4.5 % | 94.6 % |
+| **Fused (used live)** | **1.35 m** | **5.6 %** | **91.6 %** |
+
+| True distance | Objects | Fused mean absolute error | Fused median relative error |
+|---|---:|---:|---:|
+| 0–10 m | 174 | 0.61 m | 5.7 % |
+| 10–20 m | 304 | 1.04 m | 5.4 % |
+| 20–35 m | 129 | 2.25 m | 5.6 % |
+| 35–60 m | 22 | 6.09 m | 10.7 % |
+
+**2. On boxes projected from the 3D annotations** (2253 objects), which tests the
+geometry alone, including objects the detector misses. Median relative error:
+ground contact 9.3 %, known size 9.0 %, fused 7.3 %.
+
+What this shows:
+
+* **Fusion does not always win.** It is the most accurate on the annotation boxes,
+  but known size alone is better on detected objects. The ground cue is weak far
+  away, and it reads too far when an object stands above the vehicle's ground
+  plane, such as on a verge or kerb. The weighting was not retuned on this data.
+* **The ± range is kept at its Gaussian value.** It covered 87.2 % of detected
+  objects in five held-out scenes (target 90 %). A factor calibrated on the other
+  five covered only 70.2 %, so it is not applied.
+* **The detector misses much of nuScenes.** At confidence 0.25 and IoU 0.4 it
+  found 573 of 881 cones (65 %) and 71 of 1546 barriers (5 %). The errors in
+  table 1 describe only the objects it found.
+* **Expect more error with your own camera**, whose settings are usually less
+  exact. Keyframes also show the same objects repeatedly, so the counts are not
+  independent samples.
+
+The next two checks do not use measured distances.
+
+**3. Simulated error.** A Monte Carlo run perturbs camera pitch, camera height,
 object height and box edges. Median relative error for a cone:
 
 | True distance | Ground contact only | Known size only | Fused |
@@ -250,7 +346,7 @@ object height and box edges. Median relative error for a cone:
 
 These figures follow from the assumed noise levels; they are not field accuracy.
 
-**2. Horizon calibration on real footage.** With the default level camera, the two
+**4. Horizon calibration on real footage.** With the default level camera, the two
 cues disagreed badly on ROADWork. Cones in 279 training images place the horizon
 at 59.9 % of the image height, which corresponds to a pitch of −4.5° under the
 assumed 70° field of view. (The 861 qualifying images of the larger training set
@@ -258,10 +354,10 @@ give 59.6 % and −4.3°.) Effect on 367 validation images:
 
 | Class | Pitch | Median size / ground ratio | Cues within 25 % | Flagged as disagreeing |
 |---|---:|---:|---:|---:|
-| Cone | 0° | 1.82 | 10.5 % | 20.9 % |
-| Cone | −4.5° | 0.88 | 50.2 % | 1.2 % |
-| Barrier | 0° | 1.40 | 32.5 % | 16.9 % |
-| Barrier | −4.5° | 0.70 | 38.5 % | 10.0 % |
+| Cone | 0° | 1.84 | 10.0 % | 21.4 % |
+| Cone | −4.5° | 0.88 | 48.0 % | 1.3 % |
+| Barrier | 0° | 1.40 | 35.0 % | 15.4 % |
+| Barrier | −4.5° | 0.72 | 37.3 % | 10.4 % |
 
 A ratio of 1 means the cues agree. Cones improve a lot; barriers still disagree,
 which suggests that one height prior does not suit the many barrier shapes.
@@ -269,11 +365,10 @@ Agreement is a consistency check, not accuracy.
 
 ## Limitations
 
-* Barrier recall is low (0.410).
-* BDD100K plays a small part. Its detection labels have no cone or barrier class,
-  so only 122 frames labelled by the models themselves are used, and no accuracy
-  figure is measured on it.
-* Other red signs, such as "Do Not Enter", and the blank backs of signs can be
+* Barrier recall on ROADWork is low (0.395).
+* BDD100K training labels for the three classes are pseudo-labels, and its test
+  labels are not independent human annotation ([details](#bdd100k)).
+* Other red signs, above all "Do Not Enter", and the blank backs of signs can be
   reported as stop signs.
 * Drums, tubular markers and vertical panels are deliberately not treated as
   cones, so tall narrow channelising posts that look like cones are often not
@@ -298,6 +393,15 @@ python scripts/fit_horizon.py --data data                        # before adding
 python scripts/download_data.py --out data --sources roadwork --roadwork-train 6000
 python scripts/build_dataset.py --data data --stage 2 --student weights/navdet_yolo26n.pt
 python scripts/train.py --data data/yolo/navdet.yaml --model weights/navdet_yolo26n.pt --name stage3 --epochs 20 --batch 8 --export-to weights/navdet_yolo26n.pt
+
+# BDD100K: 10,000 frames and their labels (samples.json), then stage 4
+python scripts/download_data.py --out data/bdd_val --sources bdd --bdd 10000
+curl -L -o data/bdd_val/samples.json https://huggingface.co/datasets/dgural/bdd100k/resolve/main/samples.json
+python scripts/bdd_data.py split --bdd data/bdd_val --exclude data/manifest_bdd.json
+python scripts/bdd_data.py trainset --bdd data/bdd_val --base data --out data/navdet_bdd
+python scripts/train.py --data data/navdet_bdd/yolo/navdet.yaml --model weights/navdet_yolo26n.pt --name stage4 --epochs 15 --batch 8 --export-to weights/navdet_yolo26n.pt
+python scripts/eval_bdd.py --bdd data/bdd_val --weights runs/stage3/weights/best.pt weights/navdet_yolo26n.pt --names "Stage 3" "Stage 4"
+
 python scripts/export.py --data data/yolo
 python scripts/evaluate.py --weights weights/navdet_yolo26n.pt --data data/yolo
 python scripts/benchmark.py --data data/yolo
@@ -307,7 +411,12 @@ python scripts/cue_agreement.py --images data/yolo/images/val_roadwork
 python scripts/make_samples.py --data data
 ```
 
-Optional distance evaluation, after downloading nuScenes mini yourself:
+`eval_bdd.py` scores against the committed test labels. To build new ones, run
+`bdd_data.py candidates`, check the proposals in the page opened by
+`review_labels.py`, then run `eval_bdd.py --refreeze`.
+
+Distance evaluation, after downloading nuScenes mini (about 4.2 GB, its terms
+allow non-commercial use):
 
 ```bash
 python scripts/eval_distance_nuscenes.py --nuscenes path/to/v1.0-mini.tgz
@@ -333,8 +442,8 @@ tests/         unit and API tests
 |---|---|---|
 | [ROADWork](https://kilthub.cmu.edu/articles/dataset/ROADWork_Data/26093197) (CMU) | training, validation, samples | see the dataset page; the authors release their images and annotations under an Open Data Commons attribution licence |
 | [COCO 2017](https://cocodataset.org) | stop signs | annotations CC BY 4.0; each image keeps its Flickr licence |
-| [BDD100K](https://www.vis.xyz/bdd100k/), via the `dgural/bdd100k` mirror | pseudo-labelled training frames | BDD100K licence |
-| [nuScenes mini](https://www.nuscenes.org/nuscenes) | optional distance evaluation, not redistributed | non-commercial terms |
+| [BDD100K](https://www.vis.xyz/bdd100k/), via the `dgural/bdd100k` mirror | pseudo-labelled training frames and a test split | BDD100K licence |
+| [nuScenes mini](https://www.nuscenes.org/nuscenes) | distance evaluation, not redistributed | non-commercial terms |
 | [Ultralytics YOLO26](https://github.com/ultralytics/ultralytics) | detector | AGPL-3.0 |
 
 Datasets are not committed. Credits for the sample images are in

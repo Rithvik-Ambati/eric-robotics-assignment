@@ -12,11 +12,18 @@ BDD100K's detection labels have no cone or barrier class and only a generic
 |---|---|---|
 | ROADWork | cone, barrier (incl. barricade) | vehicle-view work-zone images with box labels |
 | COCO 2017 | stop sign | explicit `stop sign` class |
-| BDD100K | pseudo-labelled and background frames | the target driving domain |
-| nuScenes mini | optional distance ground truth (no result included) | 3D boxes with calibrated cameras |
+| BDD100K | pseudo-labelled and background training frames; a held-out test split | the target driving domain |
+| nuScenes mini | distance ground truth, never used in training | 3D boxes with calibrated cameras |
 
 ROADWork's drums, tubular markers and vertical panels are deliberately not
 mapped to "cone": a different physical height would break the size cue.
+
+Two properties of BDD100K shape how it is used. Its "traffic sign" boxes do not
+say which sign, but they mark where signs are, so a stop-sign pseudo-label is
+accepted only where a COCO model agrees with one of them, and it takes that box.
+Frames are split by file name prefix, which groups related clips, so that test
+and training frames do not share a prefix. Test labels for the three classes
+start as model proposals and are not independent human annotation.
 
 ## 2. Merging datasets with different label sets
 
@@ -51,11 +58,12 @@ weighting; see the docstring of
 | Known size | physical height of the class | unusual object size | about `Z` for fixed relative box error |
 
 The reported ± range is the fused standard deviation multiplied by a scale.
-With nuScenes available, the scale is chosen by split-conformal calibration on
-half of the scenes and its coverage is measured on the other half. Without it,
-the Gaussian value 1.645 is used and labelled "uncalibrated". The guarantee of
-conformal prediction assumes exchangeable data; a different camera or city
-breaks that assumption.
+The nuScenes script chooses a scale by split-conformal calibration on half of the
+scenes and measures its coverage on the other half. The guarantee of conformal
+prediction assumes exchangeable data, and with ten scenes that does not hold: the
+calibrated scale covered 70 % of held-out detections against a 90 % target, while
+the Gaussian value 1.645 covered 87 %. The Gaussian value is therefore used. A
+calibrated one is applied only on request, with `--apply-calibration`.
 
 ## 5. Horizon calibration
 
