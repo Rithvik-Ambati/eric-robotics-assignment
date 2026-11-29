@@ -13,8 +13,12 @@ Two settings are reported:
   which is the end-to-end error a robot would see.
 
 Scenes are split in half. The calibration half sets the conformal interval
-scale (and, in a separate experiment, fits class heights); every reported error
-comes from the other half.
+scale (and, in a separate experiment, fits class heights); those results are
+scored on the other half. The default settings take nothing from nuScenes, so
+their errors are also reported over all scenes (``all_scenes``).
+
+The live interval factor changes only with ``--apply-calibration``. Check the
+reported ``test_coverage`` before using it.
 
 Ground truth is the horizontal distance from the camera to the nearest point of
 the object's footprint.
@@ -27,7 +31,7 @@ import json
 import math
 import sys
 import tarfile
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import replace
 from pathlib import Path
 
@@ -156,6 +160,14 @@ def matched_boxes(frames: list[dict], detector, threshold: float = 0.4) -> list[
     return output
 
 
+def recall_by_class(frames: list[dict], matched: list[dict]) -> dict:
+    """Share of the annotated objects that the detector found, over ``frames``."""
+    total = Counter(o["label"] for f in frames for o in f["objects"])
+    found = Counter(o["label"] for f in matched for o in f["objects"])
+    return {label: {"objects": count, "found": found[label], "recall": found[label] / count}
+            for label, count in sorted(total.items())}
+
+
 def predictions(frames: list[dict], estimator: DistanceEstimator) -> list[dict]:
     rows = []
     for frame in frames:
@@ -243,6 +255,8 @@ def main() -> None:
         "weights/navdet_yolo26n.pt", "weights/navdet_yolo26n_openvino_model",
         "weights/navdet_yolo26n_int8_openvino_model", "weights/navdet_yolo26n_int8.onnx"])
     parser.add_argument("--conf", type=float, default=0.25)
+    parser.add_argument("--apply-calibration", action="store_true",
+                        help="write results/calibration.json, which changes the live interval")
     args = parser.parse_args()
 
     root = args.nuscenes if args.nuscenes.is_dir() else extract(args.nuscenes)
@@ -268,6 +282,7 @@ def main() -> None:
         calibration = predictions(calibration_frames, estimator)
         test = predictions(test_frames, estimator)
         entry = summarise(test)
+        entry["all_scenes"] = summarise(calibration + test)
         scale, count = conformal_scale(calibration)
         entry["interval"] = {
             "scale": scale, "calibration_objects": count, "target_coverage": 0.9,
@@ -275,9 +290,10 @@ def main() -> None:
             "test_coverage_gaussian": coverage_of(test, 1.645),
         }
         entry["fitted_priors"] = summarise(predictions(test_frames, fitted))
-        step = max(1, len(test) // 600)
+        everything = calibration + test
+        step = max(1, len(everything) // 600)
         entry["scatter"] = [[round(r["truth"], 2), round(r["fused"], 2), r["label"]]
-                            for r in test[::step] if r["fused"] is not None]
+                            for r in everything[::step] if r["fused"] is not None]
         report["settings"][name] = entry
         fused = entry["overall"]["fused"]
         print(f"{name}: n={fused.get('n')} MAE={fused.get('mae_m', float('nan')):.2f} m "
@@ -297,14 +313,14 @@ def main() -> None:
         detector = Detector(path, config["detector"]["imgsz"], args.conf)
         calibration_frames = matched_boxes(split["calibration"], detector)
         test_frames = matched_boxes(split["test"], detector)
-        total = sum(len(f["objects"]) for f in split["test"])
+        everything = split["calibration"] + split["test"]
+        matched = calibration_frames + test_frames
         try:
             outcome = run(path.name, calibration_frames, test_frames)
         except ValueError as error:
             print(f"  {error}")
             continue
-        report["settings"][path.name]["matched_recall"] = (
-            report["settings"][path.name]["objects"] / max(1, total))
+        report["settings"][path.name]["recall"] = recall_by_class(everything, matched)
         if index == 0:  # the deployed model sets the live interval
             calibration_choice, source = outcome, path.name
 
@@ -312,11 +328,15 @@ def main() -> None:
     results.mkdir(exist_ok=True)
     (results / "distance_nuscenes.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
     scale, count, coverage = calibration_choice
-    (results / "calibration.json").write_text(json.dumps(
-        {"interval_scale": scale, "target_coverage": 0.9, "calibration_objects": count,
-         "test_coverage": coverage, "boxes_from": source,
-         "dataset": report["dataset"]}, indent=2), encoding="utf-8")
-    print("wrote results/distance_nuscenes.json and results/calibration.json")
+    print("wrote results/distance_nuscenes.json")
+    print(f"calibrated interval factor {scale:.2f} from {source}: held-out coverage "
+          f"{coverage:.0%} against a 90% target")
+    if args.apply_calibration:
+        (results / "calibration.json").write_text(json.dumps(
+            {"interval_scale": scale, "target_coverage": 0.9, "calibration_objects": count,
+             "test_coverage": coverage, "boxes_from": source,
+             "dataset": report["dataset"]}, indent=2), encoding="utf-8")
+        print("wrote results/calibration.json")
 
 
 if __name__ == "__main__":

@@ -62,6 +62,13 @@ def test_ground_truth_projection_and_distance(tmp_path):
     assert summary["common"]["ground"]["mae_m"] == pytest.approx(0.0, abs=1e-6)
 
 
+def test_recall_is_counted_per_class():
+    cone, barrier = {"label": "cone"}, {"label": "barrier"}
+    recall = nusc.recall_by_class([{"objects": [cone, cone, barrier]}], [{"objects": [cone]}])
+    assert recall["cone"] == {"objects": 2, "found": 1, "recall": 0.5}
+    assert recall["barrier"] == {"objects": 1, "found": 0, "recall": 0.0}
+
+
 def test_conformal_scale_reaches_target_coverage():
     rows = [{"fused": 10 + e, "truth": 10.0, "sigma": 1.0} for e in range(1, 21)]
     scale, count = nusc.conformal_scale(rows, 0.9)

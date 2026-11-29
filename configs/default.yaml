@@ -20,8 +20,9 @@ distance:
   box_edge_sigma_frac: 0.04     # box edge noise as a fraction of box height
   box_edge_sigma_min_px: 1.5
   disagreement_chi2: 4.0        # cues further apart than this are flagged
-  # Gaussian multiplier for a 90 % interval. scripts/eval_distance_nuscenes.py
-  # replaces it with a split-conformal value stored in results/calibration.json.
+  # Gaussian multiplier for a 90 % interval. A split-conformal value written by
+  # scripts/eval_distance_nuscenes.py --apply-calibration to
+  # results/calibration.json would replace it.
   interval_scale: 1.645
   calibration_file: results/calibration.json
 
