@@ -1,0 +1,105 @@
+{
+ "dataset": "nuScenes v1.0-mini, front camera, cones",
+ "scenes": 10,
+ "frames": 2342,
+ "scenes_with_cones": 4,
+ "confidence": 0.3,
+ "settings": {
+  "optical flow, every frame": {
+   "annotated": 264,
+   "detected": 197,
+   "identity": {
+    "cones_seen": 55,
+    "cones_seen_twice": 46,
+    "successive_pairs": 142,
+    "kept": 0.8802816901408451,
+    "adjacent_pairs": 104,
+    "adjacent_kept": 0.9038461538461539,
+    "single_id": 0.6956521739130435,
+    "ids_per_cone": 1.3695652173913044,
+    "tracks": 69,
+    "mixed_tracks": 3
+   },
+   "ttc": {
+    "cases": 136,
+    "estimated": 123,
+    "median_abs_error_s": 0.4052563992816465,
+    "median_abs_rel": 0.13533705478684632,
+    "within_25pct": 0.7235772357723578
+   },
+   "frames_per_second": 11.9
+  },
+  "no flow, every frame": {
+   "annotated": 264,
+   "detected": 197,
+   "identity": {
+    "cones_seen": 55,
+    "cones_seen_twice": 46,
+    "successive_pairs": 142,
+    "kept": 0.34507042253521125,
+    "adjacent_pairs": 104,
+    "adjacent_kept": 0.4326923076923077,
+    "single_id": 0.021739130434782608,
+    "ids_per_cone": 3.0217391304347827,
+    "tracks": 127,
+    "mixed_tracks": 16
+   },
+   "ttc": {
+    "cases": 136,
+    "estimated": 65,
+    "median_abs_error_s": 0.5397618038637351,
+    "median_abs_rel": 0.13053571679338086,
+    "within_25pct": 0.6615384615384615
+   },
+   "frames_per_second": 11.9
+  },
+  "optical flow, annotated frames only": {
+   "annotated": 264,
+   "detected": 197,
+   "identity": {
+    "cones_seen": 55,
+    "cones_seen_twice": 46,
+    "successive_pairs": 142,
+    "kept": 0.4084507042253521,
+    "adjacent_pairs": 104,
+    "adjacent_kept": 0.41346153846153844,
+    "single_id": 0.10869565217391304,
+    "ids_per_cone": 2.8260869565217392,
+    "tracks": 103,
+    "mixed_tracks": 26
+   },
+   "ttc": {
+    "cases": 136,
+    "estimated": 32,
+    "median_abs_error_s": 0.725732656080415,
+    "median_abs_rel": 0.20444304196304725,
+    "within_25pct": 0.59375
+   },
+   "frames_per_second": 2.1
+  },
+  "no flow, annotated frames only": {
+   "annotated": 264,
+   "detected": 197,
+   "identity": {
+    "cones_seen": 55,
+    "cones_seen_twice": 46,
+    "successive_pairs": 142,
+    "kept": 0.035211267605633804,
+    "adjacent_pairs": 104,
+    "adjacent_kept": 0.04807692307692308,
+    "single_id": 0.0,
+    "ids_per_cone": 3.9782608695652173,
+    "tracks": 115,
+    "mixed_tracks": 46
+   },
+   "ttc": {
+    "cases": 136,
+    "estimated": 2,
+    "median_abs_error_s": 12.021533626034532,
+    "median_abs_rel": 5.3956324117297765,
+    "within_25pct": 0.0
+   },
+   "frames_per_second": 2.1
+  }
+ }
+}

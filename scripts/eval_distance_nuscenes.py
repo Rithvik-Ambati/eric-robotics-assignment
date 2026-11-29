@@ -131,9 +131,11 @@ def load_frames(root: Path) -> list[dict]:
             distance = distance_to_polygon(t_cam[:2], ego[:4, :2])
             if distance <= MAX_RANGE:
                 objects.append({"label": label, "box": [float(x1), float(y1), float(x2), float(y2)],
-                                "distance": distance})
+                                "distance": distance, "instance": ann["instance_token"],
+                                "depth": float(in_camera[:, 2].mean())})
         scene = scenes[samples[data["sample_token"]]["scene_token"]]["name"]
         frames.append({"file": root / data["filename"], "scene": scene, "camera": camera,
+                       "channel": sensors[cs["sensor_token"]].get("channel"),
                        "size": size, "objects": objects})
     frames.sort(key=lambda f: (f["scene"], f["file"].name))
     return frames

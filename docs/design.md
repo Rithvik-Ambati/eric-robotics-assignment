@@ -13,7 +13,7 @@ BDD100K's detection labels have no cone or barrier class and only a generic
 | ROADWork | cone, barrier (incl. barricade) | vehicle-view work-zone images with box labels |
 | COCO 2017 | stop sign | explicit `stop sign` class |
 | BDD100K | pseudo-labelled and background training frames; a held-out test split | the target driving domain |
-| nuScenes mini | distance ground truth, never used in training | 3D boxes with calibrated cameras |
+| nuScenes mini | distance and tracking ground truth, never used in training | 3D boxes with identities, calibrated cameras, video |
 
 ROADWork's drums, tubular markers and vertical panels are deliberately not
 mapped to "cone": a different physical height would break the size cue.

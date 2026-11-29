@@ -27,6 +27,7 @@ reported under [Distance](#distance).</sub>
 | Cost of that INT8 speed-up | mAP50 0.661 → 0.657, file 5.4 MB → 3.3 MB |
 | Weakest points | only about two in five ROADWork barriers are found; many false stop signs on BDD100K |
 | Distance accuracy on nuScenes | median error **5.6 %**, mean 1.35 m, on 629 detected objects with known camera settings; see [Distance](#distance) |
+| Cone tracking on driving video | with optical flow a cone kept its ID between successive sightings 88 % of the time, against 35 % without; small test, see [Tracking](#tracking) |
 
 ## Quick start
 
@@ -105,7 +106,7 @@ that differed by 0.6 m. The live camera mode has not been tested.
 | Try it yourself | [Hands-on demo](#hands-on-demo), `demo/` |
 | Extra: epipolar geometry | [`docs/epipolar.md`](docs/epipolar.md), `navdet/geometry/stereo.py` |
 | Extra: bird's-eye view | `navdet/bev.py` |
-| Extra: optical flow tracking | `navdet/tracking.py` |
+| Extra: optical flow tracking | `navdet/tracking.py`, measured on driving video in [Tracking](#tracking) |
 
 ## How it works
 
@@ -363,6 +364,52 @@ A ratio of 1 means the cues agree. Cones improve a lot; barriers still disagree,
 which suggests that one height prior does not suit the many barrier shapes.
 Agreement is a consistency check, not accuracy.
 
+### Tracking
+
+The tracker was run on the front camera of nuScenes v1.0-mini: 2342 frames of
+driving at about 12 per second. nuScenes gives every cone a persistent identity
+in its annotations, twice a second, so at those frames the tracker's numbers can
+be compared with the truth. The detector (confidence 0.3) found 197 of the 264
+annotated cones there. No tracker setting was tuned on this data.
+
+The same detections went to the tracker with and without optical flow, first on
+every frame and then on the annotated frames alone, about 2 per second.
+
+**Identity**, over 46 cones detected in at least two annotated frames:
+
+| Frames per second | Optical flow | Same ID at next sighting | Cones with one ID throughout | IDs per cone | IDs covering several cones |
+|---:|---|---:|---:|---:|---:|
+| 12 | **yes** | **88.0 %** | **69.6 %** | **1.37** | **3 of 69** |
+| 12 | no | 34.5 % | 2.2 % | 3.02 | 16 of 127 |
+| 2 | yes | 40.8 % | 10.9 % | 2.83 | 26 of 103 |
+| 2 | no | 3.5 % | 0.0 % | 3.98 | 46 of 115 |
+
+**Time to collision**, over 136 sightings of a cone that was closing at 0.5 m/s
+or more and was less than 15 s from the camera plane. The reference is its
+annotated depth divided by its speed over the previous second. The error columns
+cover only the sightings that received an estimate.
+
+| Frames per second | Optical flow | Estimate given | Median error | Median relative error | Within 25 % |
+|---:|---|---:|---:|---:|---:|
+| 12 | **yes** | **123 (90 %)** | **0.41 s** | **13.5 %** | **72.4 %** |
+| 12 | no | 65 (48 %) | 0.54 s | 13.1 % | 66.2 % |
+| 2 | yes | 32 (24 %) | 0.73 s | 20.4 % | 59.4 % |
+| 2 | no | 2 (1 %) | 12.02 s | 539.6 % | 0.0 % |
+
+What this shows:
+
+* **Optical flow does the work.** At 12 frames per second it raises identity
+  retention from 34.5 % to 88.0 % and gives a time to collision in 90 % of
+  sightings instead of 48 %. Where an estimate exists, the typical error is
+  similar with and without it.
+* **The frame rate matters.** At 2 frames per second most identities are lost,
+  even with optical flow.
+* **Identities still break.** Of the cones seen more than once, 30 % changed
+  number at least once.
+* **The test is small.** Annotated cones appear in only four of the ten scenes,
+  successive sightings of a cone are not independent, and the figures say nothing
+  about cones the detector missed.
+
 ## Limitations
 
 * Barrier recall on ROADWork is low (0.395).
@@ -376,7 +423,9 @@ Agreement is a consistency check, not accuracy.
 * A wrong field of view, camera height or pitch biases every distance. Slopes and
   bumps move the horizon.
 * The stereo module is derived and unit-tested only; no stereo imagery was used.
-* Video tracking was exercised on a synthetic zoom clip, not on recorded driving.
+* Tracking was measured on 46 cones from one dataset: 30 % of them changed ID at
+  least once, and most identities are lost at 2 frames per second
+  ([details](#tracking)).
 * Time to collision is noisy at range. In a simulation of a 20 m approach with 3 %
   box-height noise and a true value of 9.5 s, the middle 80 % of estimates spanned
   5.5 s to 16.9 s.
@@ -415,11 +464,12 @@ python scripts/make_samples.py --data data
 `bdd_data.py candidates`, check the proposals in the page opened by
 `review_labels.py`, then run `eval_bdd.py --refreeze`.
 
-Distance evaluation, after downloading nuScenes mini (about 4.2 GB, its terms
-allow non-commercial use):
+Distance and tracking evaluation, after downloading nuScenes mini (about 4.2 GB,
+its terms allow non-commercial use):
 
 ```bash
 python scripts/eval_distance_nuscenes.py --nuscenes path/to/v1.0-mini.tgz
+python scripts/eval_tracking_nuscenes.py --nuscenes path/to/v1.0-mini.tgz
 ```
 
 ## Project layout
@@ -443,7 +493,7 @@ tests/         unit and API tests
 | [ROADWork](https://kilthub.cmu.edu/articles/dataset/ROADWork_Data/26093197) (CMU) | training, validation, samples | see the dataset page; the authors release their images and annotations under an Open Data Commons attribution licence |
 | [COCO 2017](https://cocodataset.org) | stop signs | annotations CC BY 4.0; each image keeps its Flickr licence |
 | [BDD100K](https://www.vis.xyz/bdd100k/), via the `dgural/bdd100k` mirror | pseudo-labelled training frames and a test split | BDD100K licence |
-| [nuScenes mini](https://www.nuscenes.org/nuscenes) | distance evaluation, not redistributed | non-commercial terms |
+| [nuScenes mini](https://www.nuscenes.org/nuscenes) | distance and tracking evaluation, not redistributed | non-commercial terms |
 | [Ultralytics YOLO26](https://github.com/ultralytics/ultralytics) | detector | AGPL-3.0 |
 
 Datasets are not committed. Credits for the sample images are in
