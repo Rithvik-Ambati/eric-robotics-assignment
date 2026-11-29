@@ -9,10 +9,7 @@ optimisations on CPU and GPU. A local web dashboard shows all of it.
 It runs in your browser with nothing to install. Pick a sample or upload your own
 image or video; the first visit takes a little while to load the model.
 
-**Author:** Sai Rithvik Ambati ·
-[sai.rithvik.ambati@gmail.com](mailto:sai.rithvik.ambati@gmail.com) ·
-[+91-8668471947](tel:+918668471947) ·
-[github.com/Rithvik-Ambati](https://github.com/Rithvik-Ambati)
+**Author:** Sai Rithvik Ambati ([contact](#contact))
 
 ![Detected barriers and cones, each labelled with its estimated distance](docs/example.jpg)
 
@@ -20,6 +17,13 @@ image or video; the first visit takes a little while to load the model.
 [credits](assets/samples/CREDITS.md)), camera pitch −4.5° from the horizon
 calibration below. These two frames have no measured distances; accuracy is
 reported under [Distance](#distance).</sub>
+
+## Contact
+
+* **Name:** Sai Rithvik Ambati
+* **Phone:** [+91-8668471947](tel:+918668471947)
+* **Email:** [sai.rithvik.ambati@gmail.com](mailto:sai.rithvik.ambati@gmail.com)
+* **GitHub:** [Rithvik-Ambati](https://github.com/Rithvik-Ambati)
 
 ## At a glance
 
